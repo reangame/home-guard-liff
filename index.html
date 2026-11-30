@@ -57,7 +57,6 @@
     .pouch-hand { animation: handDip 1.1s ease-in-out forwards; }
   </style>
 </head>
-
 <body>
   <div id="pcBanner" class="pc-banner">💻 電腦瀏覽器模式：可正常檢視戰情、使用道具、購買商店與管理設定；若需發送群組戰報請改用手機 LINE 開啟。</div>
   <div id="topBar" class="top-bar"></div>
@@ -75,44 +74,61 @@
     <button class="nav-item" data-tab="admin" onclick="switchTab('admin')"><span class="nav-icon">⚙️</span>設定</button>
   </nav>
 
-  <script>
-    // 【模組代碼】H-00｜定義前端 LIFF 連線網址、LIFF ID 與全域戰情狀態物件｜全表
+    <script>
     const LIFF_ID = '2012618458-DAaG1qzK';
-    const GAS_API_URL = 'https://' + '://google.com' + '/macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec';
+    const GAS_API_URL = ['https:/', 'script.google.com', 'macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec'].join('/');
     const APP_STATE = {
       groupId: '', userId: '', currentTab: 'energy', isInClient: false, data: null,
       selectedChores: [], sosTargetUid: '', statDraft: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 },
-      prefs: {
-        combatMode: localStorage.getItem('V8_PREF_MODE') || 'auto',
-        useAura: localStorage.getItem('V8_PREF_AURA') === '1',
-        activeSkill: localStorage.getItem('V8_PREF_SKILL') || 'none',
-        gender: localStorage.getItem('V8_PREF_GENDER') || 'M'
-      },
+      prefs: { combatMode: localStorage.getItem('V8_PREF_MODE') || 'auto', useAura: localStorage.getItem('V8_PREF_AURA') === '1', activeSkill: localStorage.getItem('V8_PREF_SKILL') || 'none', gender: localStorage.getItem('V8_PREF_GENDER') || 'M' },
       battleHistory: [], activeBatchBattles: null, battleStepIdx: 0, battleRoundIdx: 0, expandedReportIdx: 0
     };
 
-    // 【模組代碼】H-01｜初始化 LIFF（0.1秒本地快照秒開 ＋ 戰報歷史載入 ＋ 雙端參數救回）｜無
+    function el(tag, attrs, children) {
+      const node = document.createElement(tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          if (k === 'className') node.className = attrs[k];
+          else if (k === 'style') node.style.cssText = attrs[k];
+          else if (k.indexOf('on') === 0) node[k] = attrs[k];
+          else if (k === 'checked' || k === 'disabled' || k === 'selected') node[k] = Boolean(attrs[k]);
+          else node.setAttribute(k, attrs[k]);
+        });
+      }
+      (Array.isArray(children) ? children : [children]).forEach(function (ch) {
+        if (ch === null || ch === undefined || ch === false) return;
+        node.appendChild(typeof ch === 'object' ? ch : document.createTextNode(String(ch)));
+      });
+      return node;
+    }
+
+    function setMount(targetId, nodes) {
+      const box = document.getElementById(targetId);
+      if (!box) return;
+      box.innerHTML = '';
+      (Array.isArray(nodes) ? nodes : [nodes]).forEach(function (n) { if (n) box.appendChild(n); });
+    }
+
     async function initLiffApp() {
       const ensureLiffSdkLoaded = function () {
         return new Promise(function (resolve, reject) {
           if (typeof window.liff !== 'undefined') return resolve();
           const s = document.createElement('script');
-          s.src = 'https://' + 'static.line-scdn.net' + '/liff/edge/2/sdk.js';
+          s.src = ['https:/', 'static.line-scdn.net', 'liff/edge/2/sdk.js'].join('/');
           s.charset = 'utf-8';
           s.onload = function () { typeof window.liff !== 'undefined' ? resolve() : reject(new Error('LIFF SDK 載入失敗')); };
           s.onerror = function () { reject(new Error('無法連線 LINE SDK')); };
           document.head.appendChild(s);
         });
       };
-
+      const withTimeout = function (p, ms, msg) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(msg)); }, ms); })]); };
       const urlParams = new URLSearchParams(window.location.search);
       let gid = urlParams.get('gid') || localStorage.getItem('V8_LIFF_GID') || '';
       let tab = urlParams.get('tab') || localStorage.getItem('V8_LIFF_TAB') || 'energy';
       APP_STATE.sosTargetUid = urlParams.get('sosUid') || '';
       if (gid) localStorage.setItem('V8_LIFF_GID', gid);
       if (tab) localStorage.setItem('V8_LIFF_TAB', tab);
-      APP_STATE.groupId = gid;
-      APP_STATE.currentTab = tab;
+      APP_STATE.groupId = gid; APP_STATE.currentTab = tab;
 
       if (gid) {
         try {
@@ -123,128 +139,86 @@
       }
 
       try {
-        await ensureLiffSdkLoaded();
-        await liff.init({ liffId: LIFF_ID });
+        await withTimeout(ensureLiffSdkLoaded(), 10000, '載入 LINE SDK 逾時');
+        await withTimeout(liff.init({ liffId: LIFF_ID }), 10000, 'LIFF 初始化逾時');
         if (!liff.isLoggedIn()) { liff.login({ redirectUri: window.location.href }); return; }
-        localStorage.removeItem('V8_LIFF_GID');
-        localStorage.removeItem('V8_LIFF_TAB');
+        localStorage.removeItem('V8_LIFF_GID'); localStorage.removeItem('V8_LIFF_TAB');
         APP_STATE.isInClient = liff.isInClient();
         if (!APP_STATE.isInClient) document.getElementById('pcBanner').style.display = 'block';
-        const profile = await liff.getProfile();
+        const profile = await withTimeout(liff.getProfile(), 8000, '取得 LINE 使用者資料逾時');
         APP_STATE.userId = profile.userId;
-        if (!APP_STATE.groupId) {
-          document.getElementById('appContainer').innerHTML = '<div class="card">⚠️ 缺少群組識別參數，請從 LINE 群組選單開啟喔！</div>';
-          return;
-        }
-        await reloadDashboardData();
+        if (!APP_STATE.groupId) { setMount('appContainer', el('div', { className: 'card' }, '⚠️ 缺少群組識別參數，請回到 LINE 群組輸入「選單」並點擊按鈕開啟喔！')); return; }
+        await withTimeout(reloadDashboardData(), 15000, '讀取家園資料庫逾時，請按重新整理');
         if (APP_STATE.sosTargetUid) openBatchPotionModal('feed', APP_STATE.sosTargetUid);
       } catch (err) {
-        if (!APP_STATE.data) document.getElementById('appContainer').innerHTML = '<div class="card" style="color:#991B1B;">⚠️ ' + err.message + '</div>';
+        if (!APP_STATE.data) setMount('appContainer', el('div', { className: 'card', style: 'border-color:#DC2626;background:#FEF2F2;color:#991B1B;' }, [el('strong', null, '⚠️ 連線診斷：' + err.message), el('button', { className: 'btn btn-red', onclick: function () { location.reload(); } }, '🔄 重新整理連線')]));
       }
     }
 
-    // 【模組代碼】H-01B｜顯示畫面正中央半透明輕量提示條（1.8 秒自動淡出）與正中央彈窗控制｜無
-    function showToast(msg) {
-      const el = document.getElementById('centerToast');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(el._timer);
-      el._timer = setTimeout(function () { el.style.display = 'none'; }, 1800);
-    }
-    function openCenterModal(html) {
-      document.getElementById('modalContent').innerHTML = html;
-      document.getElementById('centerModal').style.display = 'flex';
-    }
-    function closeCenterModal() {
-      document.getElementById('centerModal').style.display = 'none';
-    }
-
-    // 【模組代碼】H-01C｜套用最新戰情快照與重新載入家園戰情｜全表
+    function showToast(msg) { const t = document.getElementById('centerToast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._timer); t._timer = setTimeout(function () { t.style.display = 'none'; }, 1800); }
+    function openCenterModal(nodes) { setMount('modalContent', nodes); document.getElementById('centerModal').style.display = 'flex'; }
+    function closeCenterModal() { document.getElementById('centerModal').style.display = 'none'; }
     function applyDashboardSnapshot(snapJson) {
       if (!snapJson || !snapJson.ok) return false;
       APP_STATE.data = snapJson;
-      if (APP_STATE.groupId) {
-        try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(snapJson)); } catch (e) {}
-      }
-      document.getElementById('navBar').style.display = 'grid';
-      renderTopBar();
-      switchTab(APP_STATE.currentTab);
-      return true;
+      if (APP_STATE.groupId) { try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(snapJson)); } catch (e) {} }
+      document.getElementById('navBar').style.display = 'grid'; renderTopBar(); switchTab(APP_STATE.currentTab); return true;
     }
     async function reloadDashboardData() {
-      const url = GAS_API_URL + '?api=1&groupId=' + encodeURIComponent(APP_STATE.groupId) + '&userId=' + encodeURIComponent(APP_STATE.userId);
-      const res = await fetch(url);
+      const res = await fetch(GAS_API_URL + '?api=1&groupId=' + encodeURIComponent(APP_STATE.groupId) + '&userId=' + encodeURIComponent(APP_STATE.userId));
       const json = await res.json();
-      if (!json.ok) { document.getElementById('appContainer').innerHTML = '<div class="card">⚠️ ' + (json.msg || '讀取資料失敗') + '</div>'; return; }
+      if (!json.ok) { setMount('appContainer', el('div', { className: 'card' }, '⚠️ ' + (json.msg || '讀取資料失敗'))); return; }
       applyDashboardSnapshot(json);
     }
 
-    // 【模組代碼】H-02｜渲染頂部雙行標題與三圍動態上限狀態列｜家庭總控表、成員主檔表
     function renderTopBar() {
-      const fam = APP_STATE.data.family;
-      const mem = APP_STATE.data.member;
-      const st = mem.status || {};
-      const lvInfo = mem.levelInfo || { level: 1, title: 'Lv.1 🌱 初階家園見習生' };
-      const homeLv = (fam.battle_state && fam.battle_state.home_lv) || 1;
+      const fam = APP_STATE.data.family, mem = APP_STATE.data.member, st = mem.status || {}, lvInfo = mem.levelInfo || { level: 1, title: 'Lv.1 🌱 初階家園見習生' };
       const curHp = Math.floor(st.hp !== undefined ? st.hp : 100), maxHp = Math.floor(st.max_hp || 100);
       const curMp = Math.floor(st.mp !== undefined ? st.mp : 100), maxMp = Math.floor(st.max_mp || 100);
       const curSt = Math.floor(st.stamina !== undefined ? st.stamina : 100), maxSt = Math.floor(st.max_stamina || 100);
-      const coins = Number(st.coins || 0);
-
-      document.getElementById('topBar').innerHTML =
-        '<div class="top-row-1"><div class="home-title">🏡 ' + fam.familyName + '</div><div class="home-lv-badge">🏰 家園 Lv.' + homeLv + '</div></div>' +
-        '<div class="top-row-2"><span>👤 ' + mem.name + '</span><span>｜' + lvInfo.title + '</span><span class="job-pill">' + (st.job || '見習守護者') + '</span></div>';
-
-      document.getElementById('statusStrip').innerHTML =
-        '<div class="stat-box"><div class="stat-label">❤️ 生命</div><div class="stat-val" style="color:' + (curHp <= maxHp * 0.3 ? '#DC2626' : '#059669') + ';">' + curHp + '/' + maxHp + '</div></div>' +
-        '<div class="stat-box"><div class="stat-label">💙 魔力</div><div class="stat-val" style="color:#1D4ED8;">' + curMp + '/' + maxMp + '</div></div>' +
-        '<div class="stat-box"><div class="stat-label">⚡ 精力</div><div class="stat-val" style="color:' + (curSt >= 70 ? '#059669' : (curSt > 0 ? '#D97706' : '#DC2626')) + ';">' + curSt + '/' + maxSt + '</div></div>' +
-        '<div class="stat-box"><div class="stat-label">🪙 金幣</div><div class="stat-val" style="color:' + (coins < 0 ? '#DC2626' : '#B45309') + ';">' + coins + '</div></div>';
+      setMount('topBar', [
+        el('div', { className: 'top-row-1' }, [el('div', { className: 'home-title' }, '🏡 ' + fam.familyName), el('div', { className: 'home-lv-badge' }, '🏰 家園 Lv.' + ((fam.battle_state && fam.battle_state.home_lv) || 1))]),
+        el('div', { className: 'top-row-2' }, [el('span', null, '👤 ' + mem.name), el('span', null, '｜' + lvInfo.title), el('span', { className: 'job-pill' }, st.job || '見習守護者')])
+      ]);
+      const makeStat = function (lbl, val, col) { return el('div', { className: 'stat-box' }, [el('div', { className: 'stat-label' }, lbl), el('div', { className: 'stat-val', style: 'color:' + col + ';' }, val)]); };
+      setMount('statusStrip', [
+        makeStat('❤️ 生命', curHp + '/' + maxHp, curHp <= maxHp * 0.3 ? '#DC2626' : '#059669'),
+        makeStat('💙 魔力', curMp + '/' + maxMp, '#1D4ED8'),
+        makeStat('⚡ 精力', curSt + '/' + maxSt, curSt >= 70 ? '#059669' : (curSt > 0 ? '#D97706' : '#DC2626')),
+        makeStat('🪙 金幣', String(Number(st.coins || 0)), Number(st.coins || 0) < 0 ? '#DC2626' : '#B45309')
+      ]);
     }
 
-    // 【模組代碼】H-02B｜統一呼叫 GAS POST API（代發群組能量戰報並自動切換至獨立戰報頁籤）｜全表
     async function callLiffPostApi(payloadObj, btnEl) {
-      if (btnEl) btnEl.disabled = true;
-      showToast('⏳ 處理中...');
+      if (btnEl) btnEl.disabled = true; showToast('⏳ 處理中...');
       try {
-        const body = Object.assign({ groupId: APP_STATE.groupId, userId: APP_STATE.userId }, payloadObj);
-        const res = await fetch(GAS_API_URL + '?api=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+        const res = await fetch(GAS_API_URL + '?api=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ groupId: APP_STATE.groupId, userId: APP_STATE.userId }, payloadObj)) });
         const json = await res.json();
         if (!json.ok) {
           if (json.needExhaustedConfirm || json.needAnytimeConfirm) {
-            const retryKey = json.needExhaustedConfirm ? { forceExhausted: true } : { forceAnytimePure: true };
-            openCenterModal('<div style="font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;">⚠️ 狀態提醒・再次確認</div><div style="font-size:14px;color:#1E293B;line-height:1.5;white-space:pre-line;margin-bottom:14px;">' + json.msg + '</div><button class="btn btn-amber" onclick="closeCenterModal();callLiffPostApi(' + JSON.stringify(Object.assign({}, payloadObj, retryKey)).replace(/"/g, '&quot;') + ')">✅ 再次確認・繼續執行</button><button class="btn btn-slate" onclick="closeCenterModal()">✖ 取消返回</button>');
+            const retryObj = Object.assign({}, payloadObj, json.needExhaustedConfirm ? { forceExhausted: true } : { forceAnytimePure: true });
+            openCenterModal([
+              el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 狀態提醒・再次確認'),
+              el('div', { style: 'font-size:14px;color:#1E293B;line-height:1.5;white-space:pre-line;margin-bottom:14px;' }, json.msg),
+              el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi(retryObj); } }, '✅ 再次確認・繼續執行'),
+              el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')
+            ]);
             return json;
           }
-          showToast('⚠️ ' + (json.msg || '操作未完成'));
-          return json;
+          showToast('⚠️ ' + (json.msg || '操作未完成')); return json;
         }
         showToast(json.msg || '✅ 操作成功！');
-        if (json.announceText && APP_STATE.isInClient) {
-          try { await liff.sendMessages([{ type: 'text', text: json.announceText }]); } catch (e) {}
-        }
+        if (json.announceText && APP_STATE.isInClient) { try { await liff.sendMessages([{ type: 'text', text: json.announceText }]); } catch (e) {} }
         if (Array.isArray(json.battlesList) && json.battlesList.length > 0) {
-          APP_STATE.selectedChores = [];
-          APP_STATE.battleHistory = json.battlesList.concat(APP_STATE.battleHistory).slice(0, 10);
+          APP_STATE.selectedChores = []; APP_STATE.battleHistory = json.battlesList.concat(APP_STATE.battleHistory).slice(0, 10);
           try { localStorage.setItem('V8_BATTLES_' + APP_STATE.groupId, JSON.stringify(APP_STATE.battleHistory)); } catch (e) {}
-          APP_STATE.activeBatchBattles = json.battlesList;
-          APP_STATE.battleStepIdx = 0;
-          APP_STATE.battleRoundIdx = 0;
-          APP_STATE.expandedReportIdx = 0;
-          APP_STATE.currentTab = 'battle';
+          APP_STATE.activeBatchBattles = json.battlesList; APP_STATE.battleStepIdx = 0; APP_STATE.battleRoundIdx = 0; APP_STATE.expandedReportIdx = 0; APP_STATE.currentTab = 'battle';
         }
         if (json.snapshot && applyDashboardSnapshot(json.snapshot)) return json;
-        await reloadDashboardData();
-        return json;
-      } catch (err) {
-        showToast('⚠️ 連線異常：' + err.message);
-        return { ok: false };
-      } finally {
-        if (btnEl) btnEl.disabled = false;
-      }
+        await reloadDashboardData(); return json;
+      } catch (err) { showToast('⚠️ 連線異常：' + err.message); return { ok: false }; } finally { if (btnEl) btnEl.disabled = false; }
     }
 
-    // 【模組代碼】H-02C｜切換底部七大功能頁籤｜無
     function switchTab(tabName) {
       APP_STATE.currentTab = tabName;
       document.querySelectorAll('.nav-item').forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName); });
@@ -257,24 +231,19 @@
       else if (tabName === 'admin') renderAdminTab();
     }
 
-    // 【模組代碼】H-02D｜渲染「⚡ 注入能量（最多勾選10項）」＋「戰前戰鬥策略面板」｜家事百科表、成員主檔表
+    function updateCombatPref(k, v) { APP_STATE.prefs[k] = v; if (k === 'combatMode') localStorage.setItem('V8_PREF_MODE', v); if (k === 'useAura') localStorage.setItem('V8_PREF_AURA', v ? '1' : '0'); if (k === 'activeSkill') localStorage.setItem('V8_PREF_SKILL', v); renderEnergyTab(); }
+    function toggleChoreSelect(n) { const idx = APP_STATE.selectedChores.indexOf(n); if (idx === -1) { if (APP_STATE.selectedChores.length >= 10) return showToast('⚠️ 單次最多同時勾選 10 項家事喔！'); APP_STATE.selectedChores.push(n); } else APP_STATE.selectedChores.splice(idx, 1); renderEnergyTab(); }
     function renderEnergyTab() {
-      const chores = APP_STATE.data.chores || [];
-      const mem = APP_STATE.data.member;
-      const st = mem.status || {};
-      const lv = (mem.levelInfo && mem.levelInfo.level) || 1;
-      const job = st.job || '見習守護者';
-      const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
-      const usedAny = (st.anytime_date === todayStr) ? (st.anytime_count || 0) : 0;
-      const cdMap = st.anytime_cooldowns || {};
-      const nowMs = Date.now();
-
-      const cats = {};
-      chores.forEach(function (c) { if (c.status !== '今日免做') { (cats[c.cat] = cats[c.cat] || []).push(c); } });
-      const choresHtml = Object.keys(cats).map(function (cat) {
+      const chores = APP_STATE.data.chores || [], mem = APP_STATE.data.member, st = mem.status || {}, lv = (mem.levelInfo && mem.levelInfo.level) || 1, job = st.job || '見習守護者';
+      const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), usedAny = (st.anytime_date === todayStr) ? (st.anytime_count || 0) : 0, cdMap = st.anytime_cooldowns || {}, nowMs = Date.now(), cats = {};
+      chores.forEach(function (c) { if (c.status !== '今日免做') (cats[c.cat] = cats[c.cat] || []).push(c); });
+      const cards = [el('div', { className: 'card', style: 'background:#F0FDFA;border-color:#99F6E4;' }, [
+        el('div', { style: 'font-size:14px;font-weight:800;color:#0F766E;' }, '🎯 本週累積：' + (mem.weekMins || 0) + ' / ' + ((mem.quota || 0) + (mem.debt || 0)) + ' 分鐘'),
+        el('div', { style: 'font-size:12px;color:#047857;margin-top:4px;' }, '✨ 今日隨時掉寶額度（全類別共用）：' + Math.max(0, 5 - usedAny) + ' / 5 次 ｜ 單次最多勾選 10 項')
+      ])];
+      Object.keys(cats).forEach(function (cat) {
         const rows = cats[cat].map(function (c) {
-          const isDone = (c.freq !== '隨時' && c.status === '已完成');
-          const isSel = (APP_STATE.selectedChores.indexOf(c.name) !== -1);
+          const isDone = (c.freq !== '隨時' && c.status === '已完成'), isSel = (APP_STATE.selectedChores.indexOf(c.name) !== -1);
           let tag = isDone ? '✅ 已守護' : ('🔸 ' + c.freq), tagColor = '#64748B';
           if (!isDone && c.freq === '隨時') {
             const lastCd = Number(cdMap[c.name] || 0);
@@ -282,425 +251,293 @@
             else if (usedAny >= 5) { tag = '⚠️ 今日掉寶已滿 5/5（純計工時）'; tagColor = '#D97706'; }
             else { tag = '✨ 隨時（可打怪掉寶）'; tagColor = '#059669'; }
           }
-          const safeName = c.name.replace(/'/g, "\\'");
-          return '<div class="chore-row ' + (isDone ? 'done' : (isSel ? 'selected' : '')) + '" onclick="' + (isDone ? '' : "toggleChoreSelect('" + safeName + "')") + '"><div><strong>' + (isSel ? '☑️ ' : (isDone ? '✅ ' : '⬜ ')) + c.name + '</strong><div style="font-size:12px;color:' + tagColor + ';font-weight:700;">' + tag + '</div></div><div style="font-weight:800;color:#0F766E;">+' + c.mins + ' 分</div></div>';
-        }).join('');
-        return '<div class="card"><div class="card-title"><span>🏷️ ' + cat + '</span></div>' + rows + '</div>';
-      }).join('');
-
-      const auraMpUnit = job.indexOf('大盾') !== -1 ? 1.0 : 2.0;
-      const skillSectionHtml = (lv >= 10 && job !== '見習守護者')
-        ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #CBD5E1;">' +
-            (lv >= 15 ? '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#4338CA;margin-bottom:6px;"><input type="checkbox" ' + (APP_STATE.prefs.useAura ? 'checked' : '') + ' onchange="updateCombatPref(\'useAura\',this.checked)" />✨ 開啟 Lv.15 被動光環（' + auraMpUnit + ' MP/分）</label>' : '') +
-            '<div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">⚔️ 第 1 回合主動技能單選：</div>' +
-            '<select class="form-select" style="margin:0;" onchange="updateCombatPref(\'activeSkill\',this.value)">' +
-              '<option value="none" ' + (APP_STATE.prefs.activeSkill === 'none' ? 'selected' : '') + '>🗡️ 不施放主動技（純普攻 0 MP）</option>' +
-              '<option value="a1" ' + (APP_STATE.prefs.activeSkill === 'a1' ? 'selected' : '') + '>🔥 Lv.10 初階主動技（25 MP）</option>' +
-              (lv >= 25 ? '<option value="a2" ' + (APP_STATE.prefs.activeSkill === 'a2' ? 'selected' : '') + '>💥 Lv.25 進階主動技（50 MP）</option>' : '') +
-            '</select></div>'
-        : '<div style="font-size:12px;color:#64748B;margin-top:6px;">🌱 Lv.10 轉職後解鎖職業光環與主動奧義設定</div>';
-
-      const strategyHtml = '<div class="card" style="background:#F8FAFC;border-color:#94A3B8;"><div class="card-title"><span>🎛️ 戰前戰鬥策略設定</span><span style="font-size:11px;color:#0D9488;">自動記憶偏好</span></div>' +
-        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">' +
-          '<button type="button" class="btn btn-sm ' + (APP_STATE.prefs.combatMode === 'auto' ? 'btn-teal' : 'btn-slate') + '" style="width:100%;" onclick="updateCombatPref(\'combatMode\',\'auto\')">🎬 自動演出</button>' +
-'🎮 手動對決' +
-'⚡ 關閉動畫' +
-'' + skillSectionHtml + '';
-document.getElementById('appContainer').innerHTML =
-'🎯 本週累積：' + (mem.weekMins || 0) + ' / ' + ((mem.quota || 0) + (mem.debt || 0)) + ' 分鐘✨ 今日隨時掉寶額度（全類別共用）：' + Math.max(0, 5 - usedAny) + ' / 5 次 ｜ 單次最多勾選 10 項' +
-choresHtml + strategyHtml +
-'⚡ 確認注入能量（已選 ' + APP_STATE.selectedChores.length + '/10 項）';
-}
-// 【模組代碼】H-02E｜更新戰前策略偏好並記憶於 localStorage｜無
-function updateCombatPref(key, val) {
-APP_STATE.prefs[key] = val;
-if (key === 'combatMode') localStorage.setItem('V8_PREF_MODE', val);
-if (key === 'useAura') localStorage.setItem('V8_PREF_AURA', val ? '1' : '0');
-if (key === 'activeSkill') localStorage.setItem('V8_PREF_SKILL', val);
-renderEnergyTab();
-}
-// 【模組代碼】H-02F｜切換單筆家事勾選狀態（單次上限 10 項，對齊群組最多 10 張輪播戰報卡）｜無
-function toggleChoreSelect(choreName) {
-const idx = APP_STATE.selectedChores.indexOf(choreName);
-if (idx === -1) {
-if (APP_STATE.selectedChores.length >= 10) return showToast('⚠️ 單次最多同時勾選 10 項家事喔！');
-APP_STATE.selectedChores.push(choreName);
-} else {
-APP_STATE.selectedChores.splice(idx, 1);
-}
-renderEnergyTab();
-}
-// 【模組代碼】H-02G｜戰前狀態紅線再次確認閘門（低HP / 精力疲勞 / MP不足一鍵轉純普攻）｜無
-function preCheckAndSubmitChores(btnEl) {
-if (APP_STATE.selectedChores.length === 0) return showToast('⚠️ 請先勾選至少 1 項已完成家事喔！');
-const mem = APP_STATE.data.member;
-const st = mem.status || {};
-const chores = APP_STATE.data.chores || [];
-let sumMins = 0;
-APP_STATE.selectedChores.forEach(function (n) { const c = chores.find(function (x) { return x.name === n; }); if (c) sumMins += c.mins; });
-const curHp = Math.floor(st.hp || 0), maxHp = Math.floor(st.max_hp || 100);
-const curStam = Math.floor(st.stamina || 0), afterStam = Math.max(0, curStam - sumMins);
-const curMp = Math.floor(st.mp || 0);
-const auraCost = APP_STATE.prefs.useAura ? Math.round(sumMins * ((st.job || '').indexOf('大盾') !== -1 ? 1.0 : 2.0)) : 0;
-const actCost = APP_STATE.prefs.activeSkill === 'a1' ? 25 : (APP_STATE.prefs.activeSkill === 'a2' ? 50 : 0);
-const needMp = auraCost + actCost;
-const warns = [];
-if (curHp > 0 && curHp <= maxHp * 0.30) warns.push('❤️ 當前生命偏低（' + curHp + '/' + maxHp + '），出戰有重傷風險！');
-if (afterStam === 0) warns.push('😪 執行後精力將歸零（0/100），怪獸反擊傷害將 +20%！');
-else if (afterStam < 70 && curStam >= 70) warns.push('😮‍💨 執行後精力將降至 ' + afterStam + '（進入經驗折扣區）！');
-if (needMp > 0 && curMp < needMp) warns.push('💙 魔力不足（目前 ' + curMp + ' MP，技能共需 ' + needMp + ' MP）！');
-if (warns.length > 0) {
-const pureBtn = needMp > 0 ? '⚡ 自動關閉耗魔技能・純普攻立即出戰' : '';
-openCenterModal('⚠️ 戰前狀態提醒・再次確認' + warns.join('') + '' + pureBtn + '⚔️ 維持原設定・再次確認出戰✖ 取消返回調整');
-return;
-}
-submitChoresNow(btnEl);
-}
-async function submitChoresNow(btnEl) {
-await callLiffPostApi({ action: 'checkin_batch', chores: APP_STATE.selectedChores, useAura: APP_STATE.prefs.useAura, activeSkill: APP_STATE.prefs.activeSkill }, btnEl);
-}
-
-    // 【模組代碼】H-03｜建置 16 款男女職業純 SVG 角色圖示（8 大職業階段 × 男/女可自由切換）｜無
-    function buildHeroAvatarSvg(jobName, gender) {
-      const isF = (gender === 'F');
-      const j = String(jobName || '見習守護者');
-      const theme = j.indexOf('大盾') !== -1 ? { body: '#2563EB', trim: '#FACC15', wpn: '🛡️' }
-        : (j.indexOf('補師') !== -1 ? { body: '#059669', trim: '#FEF08A', wpn: '🪄' }
-        : (j.indexOf('法師') !== -1 ? { body: '#DC2626', trim: '#FDE047', wpn: '🔥' }
-        : (j.indexOf('刺客') !== -1 ? { body: '#4F46E5', trim: '#38BDF8', wpn: '🗡️' }
-        : (j.indexOf('遊俠') !== -1 ? { body: '#15803D', trim: '#BEF265', wpn: '🏹' }
-        : (j.indexOf('匠師') !== -1 ? { body: '#B45309', trim: '#FDBA74', wpn: '🔨' }
-        : (j.indexOf('詩人') !== -1 ? { body: '#7C3AED', trim: '#F0ABFC', wpn: '🎵' }
-        : { body: '#0D9488', trim: '#99F6E4', wpn: '⚔️' }))))));
-      const hair = isF
-        ? '<path d="M22,26 Q20,52 16,58 L64,58 Q60,52 58,26 Z" fill="#451A03"/><circle cx="40" cy="28" r="15" fill="#FDE68A"/>'
-        : '<path d="M24,25 Q40,10 56,25 Z" fill="#1E293B"/><circle cx="40" cy="28" r="15" fill="#FDE68A"/>';
-      return '<div style="position:relative;width:82px;height:88px;margin:0 auto;">' +
-        '<svg viewBox="0 0 80 86" width="82" height="88">' + hair +
-          '<circle cx="35" cy="27" r="2" fill="#0F172A"/><circle cx="45" cy="27" r="2" fill="#0F172A"/>' +
-          '<path d="M36,34 Q40,37 44,34" stroke="#B45309" stroke-width="2" fill="none"/>' +
-          '<rect x="24" y="44" width="32" height="28" rx="8" fill="' + theme.body + '" stroke="' + theme.trim + '" stroke-width="2.5"/>' +
-          '<rect x="28" y="72" width="9" height="12" rx="3" fill="#334155"/><rect x="43" y="72" width="9" height="12" rx="3" fill="#334155"/>' +
-        '</svg><span style="position:absolute;right:2px;bottom:14px;font-size:22px;">' + theme.wpn + '</span></div>';
+          return el('div', { className: 'chore-row ' + (isDone ? 'done' : (isSel ? 'selected' : '')), onclick: isDone ? null : function () { toggleChoreSelect(c.name); } }, [
+            el('div', null, [el('strong', null, (isSel ? '☑️ ' : (isDone ? '✅ ' : '⬜ ')) + c.name), el('div', { style: 'font-size:12px;color:' + tagColor + ';font-weight:700;' }, tag)]),
+            el('div', { style: 'font-weight:800;color:#0F766E;' }, '+' + c.mins + ' 分')
+          ]);
+        });
+        cards.push(el('div', { className: 'card' }, [el('div', { className: 'card-title' }, el('span', null, '🏷️ ' + cat))].concat(rows)));
+      });
+      const modeRow = el('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;' }, [
+        el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'auto' ? 'btn-teal' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'auto'); } }, '🎬 自動演出'),
+        el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'manual' ? 'btn-indigo' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'manual'); } }, '🎮 手動對決'),
+        el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'off' ? 'btn-amber' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'off'); } }, '⚡ 關閉動畫')
+      ]);
+      const skillBox = (lv >= 10 && job !== '見習守護者')
+        ? el('div', { style: 'margin-top:8px;padding-top:8px;border-top:1px dashed #CBD5E1;' }, [
+            lv >= 15 ? el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#4338CA;margin-bottom:6px;' }, [el('input', { type: 'checkbox', checked: APP_STATE.prefs.useAura, onchange: function (e) { updateCombatPref('useAura', e.target.checked); } }), '✨ 開啟 Lv.15 被動光環（' + (job.indexOf('大盾') !== -1 ? '1.0' : '2.0') + ' MP/分）']) : null,
+            el('select', { className: 'form-select', style: 'margin:0;', onchange: function (e) { updateCombatPref('activeSkill', e.target.value); } }, [
+              el('option', { value: 'none', selected: APP_STATE.prefs.activeSkill === 'none' }, '🗡️ 不施放主動技（純普攻 0 MP）'),
+              el('option', { value: 'a1', selected: APP_STATE.prefs.activeSkill === 'a1' }, '🔥 Lv.10 初階主動技（25 MP）'),
+              lv >= 25 ? el('option', { value: 'a2', selected: APP_STATE.prefs.activeSkill === 'a2' }, '💥 Lv.25 進階主動技（50 MP）') : null
+            ])
+          ])
+        : el('div', { style: 'font-size:12px;color:#64748B;margin-top:6px;' }, '🌱 Lv.10 轉職後解鎖職業光環與主動奧義設定');
+      cards.push(el('div', { className: 'card', style: 'background:#F8FAFC;border-color:#94A3B8;' }, [el('div', { className: 'card-title' }, [el('span', null, '🎛️ 戰前戰鬥策略設定'), el('span', { style: 'font-size:11px;color:#0D9488;' }, '自動記憶偏好')]), modeRow, skillBox]));
+      cards.push(el('button', { className: 'btn btn-teal', onclick: function () { preCheckAndSubmitChores(this); } }, '⚡ 確認注入能量（已選 ' + APP_STATE.selectedChores.length + '/10 項）'));
+      setMount('appContainer', cards);
     }
 
-    // 【模組代碼】H-03B｜渲染獨立「⚔️ 戰報」頁籤（初畫面 10 筆戰報選單 ⇄ 自動/手動戰鬥舞台＋手動摸寶動畫）｜無
-    function renderBattleTab() {
-      const mem = APP_STATE.data.member;
-      const job = (mem.status && mem.status.job) || '見習守護者';
-      const isAnimOn = (APP_STATE.prefs.combatMode !== 'off');
-      const topCtrlHtml = '<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-sm ' + (isAnimOn ? 'btn-teal' : 'btn-slate') + '" onclick="toggleBattleAnimSwitch()">🎬 戰鬥動畫：' + (isAnimOn ? '開啟' : '關閉') + '</button>' +
-        '<div style="display:flex;gap:4px;">' +
-          '<button type="button" class="btn btn-sm ' + (APP_STATE.prefs.gender === 'M' ? 'btn-indigo' : 'btn-slate') + '" onclick="setHeroGender(\'M\')">🚹 勇者男</button>' +
-          '<button type="button" class="btn btn-sm ' + (APP_STATE.prefs.gender === 'F' ? 'btn-amber' : 'btn-slate') + '" onclick="setHeroGender(\'F\')">🚺 勇者女</button>' +
-        '</div></div>';
+    function preCheckAndSubmitChores(btnEl) {
+      if (APP_STATE.selectedChores.length === 0) return showToast('⚠️ 請先勾選至少 1 項已完成家事喔！');
+      const mem = APP_STATE.data.member, st = mem.status || {}, chores = APP_STATE.data.chores || [];
+      let sumMins = 0; APP_STATE.selectedChores.forEach(function (n) { const c = chores.find(function (x) { return x.name === n; }); if (c) sumMins += c.mins; });
+      const curHp = Math.floor(st.hp || 0), maxHp = Math.floor(st.max_hp || 100), curStam = Math.floor(st.stamina || 0), afterStam = Math.max(0, curStam - sumMins), curMp = Math.floor(st.mp || 0);
+      const needMp = (APP_STATE.prefs.useAura ? Math.round(sumMins * ((st.job || '').indexOf('大盾') !== -1 ? 1.0 : 2.0)) : 0) + (APP_STATE.prefs.activeSkill === 'a1' ? 25 : (APP_STATE.prefs.activeSkill === 'a2' ? 50 : 0));
+      const warns = [];
+      if (curHp > 0 && curHp <= maxHp * 0.30) warns.push('❤️ 當前生命偏低（' + curHp + '/' + maxHp + '）！');
+      if (afterStam === 0) warns.push('😪 執行後精力將歸零（怪獸反擊 +20%）！');
+      else if (afterStam < 70 && curStam >= 70) warns.push('😮‍💨 執行後精力將降至 ' + afterStam + '（經驗折扣區）！');
+      if (needMp > 0 && curMp < needMp) warns.push('💙 魔力不足（目前 ' + curMp + '，技能需 ' + needMp + ' MP）！');
+      if (warns.length > 0) {
+        openCenterModal([
+          el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 戰前狀態提醒・再次確認'),
+          el('div', { style: 'font-size:14px;line-height:1.55;margin-bottom:12px;' }, warns.join(' ／ ')),
+          needMp > 0 ? el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); APP_STATE.prefs.useAura = false; APP_STATE.prefs.activeSkill = 'none'; submitChoresNow(); } }, '⚡ 自動關閉耗魔技能・純普攻立即出戰') : null,
+          el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); submitChoresNow(); } }, '⚔️ 維持原設定・再次確認出戰'),
+          el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')
+        ]);
+        return;
+    }    
+      submitChoresNow(btnEl);
+    }
+    async function submitChoresNow(btnEl) { await callLiffPostApi({ action: 'checkin_batch', chores: APP_STATE.selectedChores, useAura: APP_STATE.prefs.useAura, activeSkill: APP_STATE.prefs.activeSkill }, btnEl); }
+    function buildHeroAvatarSvg(jobName, gender) {
+      const isF = (gender === 'F'), j = String(jobName || '見習守護者'), ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
+      const theme = j.indexOf('大盾') !== -1 ? { body: '#2563EB', trim: '#FACC15', wpn: '🛡️' } : (j.indexOf('補師') !== -1 ? { body: '#059669', trim: '#FEF08A', wpn: '🪄' } : (j.indexOf('法師') !== -1 ? { body: '#DC2626', trim: '#FDE047', wpn: '🔥' } : (j.indexOf('刺客') !== -1 ? { body: '#4F46E5', trim: '#38BDF8', wpn: '🗡️' } : (j.indexOf('遊俠') !== -1 ? { body: '#15803D', trim: '#BEF265', wpn: '🏹' } : (j.indexOf('匠師') !== -1 ? { body: '#B45309', trim: '#FDBA74', wpn: '🔨' } : (j.indexOf('詩人') !== -1 ? { body: '#7C3AED', trim: '#F0ABFC', wpn: '🎵' } : { body: '#0D9488', trim: '#99F6E4', wpn: '⚔️' }))))));
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 80 86'); svg.setAttribute('width', '82'); svg.setAttribute('height', '88');
+      const addSvg = function (t, a) { const n = document.createElementNS(ns, t); Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); }); svg.appendChild(n); };
+      addSvg('path', isF ? { d: 'M22,26 Q20,52 16,58 L64,58 Q60,52 58,26 Z', fill: '#451A03' } : { d: 'M24,25 Q40,10 56,25 Z', fill: '#1E293B' });
+      addSvg('circle', { cx: '40', cy: '28', r: '15', fill: '#FDE68A' });
+      addSvg('circle', { cx: '35', cy: '27', r: '2', fill: '#0F172A' }); addSvg('circle', { cx: '45', cy: '27', r: '2', fill: '#0F172A' });
+      addSvg('rect', { x: '24', y: '44', width: '32', height: '28', rx: '8', fill: theme.body, stroke: theme.trim, 'stroke-width': '2.5' });
+      addSvg('rect', { x: '28', y: '72', width: '9', height: '12', rx: '3', fill: '#334155' });
+      addSvg('rect', { x: '43', y: '72', width: '9', height: '12', rx: '3', fill: '#334155' });
+      return el('div', { style: 'position:relative;width:82px;height:88px;margin:0 auto;' }, [svg, el('span', { style: 'position:absolute;right:2px;bottom:14px;font-size:22px;' }, theme.wpn)]);
+    }
 
-      // 若有正在演出中的新戰鬥且動畫開關為開啟，進入戰鬥動畫舞台
+    function renderBattleTab() {
+      const mem = APP_STATE.data.member, job = (mem.status && mem.status.job) || '見習守護者', isAnimOn = (APP_STATE.prefs.combatMode !== 'off');
+      const topCtrl = el('div', { className: 'card', style: 'padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;' }, [
+        el('button', { type: 'button', className: 'btn btn-sm ' + (isAnimOn ? 'btn-teal' : 'btn-slate'), onclick: function () { updateCombatPref('combatMode', isAnimOn ? 'off' : 'auto'); renderBattleTab(); } }, '🎬 戰鬥動畫：' + (isAnimOn ? '開啟' : '關閉')),
+        el('div', { style: 'display:flex;gap:4px;' }, [
+          el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.gender === 'M' ? 'btn-indigo' : 'btn-slate'), onclick: function () { APP_STATE.prefs.gender = 'M'; localStorage.setItem('V8_PREF_GENDER', 'M'); renderBattleTab(); } }, '🚹 勇者男'),
+          el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.gender === 'F' ? 'btn-amber' : 'btn-slate'), onclick: function () { APP_STATE.prefs.gender = 'F'; localStorage.setItem('V8_PREF_GENDER', 'F'); renderBattleTab(); } }, '🚺 勇者女')
+        ])
+      ]);
       if (APP_STATE.activeBatchBattles && isAnimOn) {
-        const list = APP_STATE.activeBatchBattles;
-        const b = list[APP_STATE.battleStepIdx] || list[0];
-        if (!b || b.isPureRecordOnly || !b.roundsLog || b.roundsLog.length === 0) {
-          APP_STATE.activeBatchBattles = null;
-          return renderBattleTab();
-        }
-        const isManual = (APP_STATE.prefs.combatMode === 'manual');
-        const showRounds = isManual ? Math.min(5, APP_STATE.battleRoundIdx + 1) : 5;
-        const isFinished = (!isManual || showRounds >= 5);
-        const curLog = b.roundsLog[showRounds - 1] || b.roundsLog[b.roundsLog.length - 1];
+        const list = APP_STATE.activeBatchBattles, b = list[APP_STATE.battleStepIdx] || list.slice(0, 1).shift();
+        if (!b || b.isPureRecordOnly || !b.roundsLog || b.roundsLog.length === 0) { APP_STATE.activeBatchBattles = null; return renderBattleTab(); }
+        const isManual = (APP_STATE.prefs.combatMode === 'manual'), showRounds = isManual ? Math.min(5, APP_STATE.battleRoundIdx + 1) : 5, isFinished = (!isManual || showRounds >= 5);
         const mHpNow = isFinished ? b.monsterAfterHp : Math.max(0, b.monsterMaxHp - b.roundsLog.slice(0, showRounds).reduce(function (s, x) { return s + x.dmgDealt; }, 0));
         const mPct = Math.round((mHpNow / Math.max(1, b.monsterMaxHp)) * 100);
-
-        const logsHtml = b.roundsLog.slice(0, showRounds).map(function (r) {
-          return '<div style="padding:6px 8px;border-bottom:1px solid #E2E8F0;font-size:13px;">' +
-            '<div style="font-weight:800;color:#0F766E;">【第 ' + r.round + ' 回合】</div>' +
-            '<div style="color:#1E293B;">' + r.atkText + '</div><div style="color:#B91C1C;">' + r.defText + '</div></div>';
-        }).join('');
-
-        // 手動模式第 5 回合結束：顯示雙重敘述 ＋ 束口寶物袋伸手摸寶 SVG/CSS 動畫（自動戰鬥不呈現）
-        let manualPouchHtml = '';
+        const logsNodes = b.roundsLog.slice(0, showRounds).map(function (r) {
+          return el('div', { style: 'padding:6px 8px;border-bottom:1px solid #E2E8F0;font-size:13px;' }, [el('div', { style: 'font-weight:800;color:#0F766E;' }, '【第 ' + r.round + ' 回合】'), el('div', null, r.atkText), el('div', { style: 'color:#B91C1C;' }, r.defText)]);
+        });
+        let pouchNode = null;
         if (isManual && isFinished) {
-          const endNarrative = b.killed
-            ? ('🏆 漂亮一擊！成功斬殺【' + b.monsterName + '】，戰利品掉落在戰場中央，伸手摸進寶物袋看看吧！')
-            : ('💨 【' + b.monsterName + '】負傷逃竄（剩餘 ' + b.monsterAfterHp + ' HP），慌亂中掉落了一只小布袋，伸手摸摸看獲得什麼！');
-          const hasItem = (b.lootItemsList && b.lootItemsList.length > 0);
-          const itemReveal = hasItem
-            ? ('🪙 +' + b.lootCoins + ' 金幣 ＋ 🎁 ' + b.lootItemsList[0].text)
-            : ('🪙 +' + b.lootCoins + ' 枚閃亮家園金幣！');
-          manualPouchHtml = '<div class="card" style="background:#FFFBEB;border-color:#F59E0B;text-align:center;">' +
-            '<div style="font-size:14px;font-weight:800;color:#92400E;margin-bottom:8px;">' + endNarrative + '</div>' +
-            '<div style="position:relative;height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
-              '<div class="pouch-hand" style="font-size:30px;z-index:2;">🫱</div>' +
-              '<svg width="74" height="58" viewBox="0 0 74 58"><path d="M24,14 L50,14 L64,46 Q64,56 37,56 Q10,56 10,46 Z" fill="#D97706" stroke="#92400E" stroke-width="2.5"/><path d="M22,14 Q37,20 52,14" stroke="#FEF08A" stroke-width="3" fill="none"/></svg>' +
-            '</div>' +
-            '<div style="font-size:15px;font-weight:800;color:#059669;margin-top:4px;">✨ 摸寶揭曉：' + itemReveal + '</div></div>';
+          const endNarrative = b.killed ? ('🏆 漂亮一擊！成功斬殺【' + b.monsterName + '】，伸手摸進寶物袋看看吧！') : ('💨 【' + b.monsterName + '】負傷逃竄（剩 ' + b.monsterAfterHp + ' HP），掉落了一只小布袋，伸手摸摸看！');
+          const firstItem = (b.lootItemsList && b.lootItemsList.length > 0) ? b.lootItemsList.slice(0, 1).shift() : null;
+          pouchNode = el('div', { className: 'card', style: 'background:#FFFBEB;border-color:#F59E0B;text-align:center;' }, [
+            el('div', { style: 'font-size:14px;font-weight:800;color:#92400E;margin-bottom:8px;' }, endNarrative),
+            el('div', { className: 'pouch-hand', style: 'font-size:32px;' }, '🫱 👝'),
+            el('div', { style: 'font-size:15px;font-weight:800;color:#059669;margin-top:6px;' }, '✨ 摸寶揭曉：' + (firstItem ? ('🪙 +' + b.lootCoins + ' 金幣 ＋ 🎁 ' + firstItem.text) : ('🪙 +' + b.lootCoins + ' 枚閃亮家園金幣！')))
+          ]);
         }
-
-        const ctrlBtnHtml = (!isFinished)
-          ? '<button class="btn btn-indigo" onclick="APP_STATE.battleRoundIdx++;renderBattleTab()">⚔️ 施展第 ' + (showRounds + 1) + ' 回合攻擊</button>'
+        const ctrlBtn = (!isFinished)
+          ? el('button', { className: 'btn btn-indigo', onclick: function () { APP_STATE.battleRoundIdx++; renderBattleTab(); } }, '⚔️ 施展第 ' + (showRounds + 1) + ' 回合攻擊')
           : (APP_STATE.battleStepIdx + 1 < list.length
-              ? '<button class="btn btn-teal" onclick="APP_STATE.battleStepIdx++;APP_STATE.battleRoundIdx=0;renderBattleTab()">➡️ 進入下一戰（第 ' + (APP_STATE.battleStepIdx + 2) + '/' + list.length + ' 戰）</button>'
-              : '<button class="btn btn-green" onclick="APP_STATE.activeBatchBattles=null;renderBattleTab()">📋 查看完整直式戰果卡</button>');
-
-        document.getElementById('appContainer').innerHTML = topCtrlHtml +
-          '<div class="battle-stage">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#FDE68A;font-weight:800;">' +
-              '<span>⚔️ 第 ' + (APP_STATE.battleStepIdx + 1) + '/' + list.length + ' 戰：' + b.choreName + '</span>' +
-              '<button type="button" style="background:rgba(255,255,255,0.2);color:#FFF;border:none;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer;" onclick="APP_STATE.activeBatchBattles=null;renderBattleTab()">⏩ 略過/關閉動畫</button>' +
-            '</div>' +
-            '<div class="fighters-row">' +
-              '<div style="flex:1;text-align:center;">' + buildHeroAvatarSvg(job, APP_STATE.prefs.gender) + '<div style="font-size:13px;font-weight:800;">' + mem.name + '</div></div>' +
-              '<div style="font-size:22px;font-weight:900;color:#FACC15;">VS</div>' +
-              '<div style="flex:1;text-align:center;" class="shake-hit"><img src="' + b.monsterImg + '" style="width:78px;height:78px;border-radius:12px;background:#0F172A;" /><div style="font-size:12px;font-weight:800;margin-top:2px;">' + b.monsterName + '</div></div>' +
-            '</div>' +
-            '<div style="background:#0F172A;border-radius:8px;padding:6px 10px;">' +
-              '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>👾 怪獸生命</span><span>' + mHpNow + ' / ' + b.monsterMaxHp + '</span></div>' +
-              '<div style="height:10px;background:#334155;border-radius:5px;overflow:hidden;margin-top:4px;"><div style="width:' + mPct + '%;height:100%;background:#EF4444;"></div></div>' +
-            '</div>' +
-          '</div>' +
-          manualPouchHtml +
-          '<div class="card" style="margin-top:10px;"><div class="card-title">📜 回合交鋒實況（共 5 回合）</div>' + logsHtml + ctrlBtnHtml + '</div>';
+              ? el('button', { className: 'btn btn-teal', onclick: function () { APP_STATE.battleStepIdx++; APP_STATE.battleRoundIdx = 0; renderBattleTab(); } }, '➡️ 進入下一戰')
+              : el('button', { className: 'btn btn-green', onclick: function () { APP_STATE.activeBatchBattles = null; renderBattleTab(); } }, '📋 查看完整直式戰果卡'));
+        const stage = el('div', { className: 'battle-stage' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#FDE68A;font-weight:800;' }, [
+            el('span', null, '⚔️ 第 ' + (APP_STATE.battleStepIdx + 1) + '/' + list.length + ' 戰：' + b.choreName),
+            el('button', { type: 'button', style: 'background:rgba(255,255,255,0.2);color:#FFF;border:none;border-radius:6px;padding:3px 8px;font-size:12px;', onclick: function () { APP_STATE.activeBatchBattles = null; renderBattleTab(); } }, '⏩ 略過/關閉動畫')
+          ]),
+          el('div', { className: 'fighters-row' }, [
+            el('div', { style: 'flex:1;text-align:center;' }, [buildHeroAvatarSvg(job, APP_STATE.prefs.gender), el('div', { style: 'font-size:13px;font-weight:800;' }, mem.name)]),
+            el('div', { style: 'font-size:22px;font-weight:900;color:#FACC15;' }, 'VS'),
+            el('div', { style: 'flex:1;text-align:center;', className: 'shake-hit' }, [el('img', { src: b.monsterImg, style: 'width:78px;height:78px;border-radius:12px;background:#0F172A;' }), el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, b.monsterName)])
+          ]),
+          el('div', { style: 'background:#0F172A;border-radius:8px;padding:6px 10px;' }, [
+            el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;font-weight:700;' }, [el('span', null, '👾 怪獸生命'), el('span', null, mHpNow + ' / ' + b.monsterMaxHp)]),
+            el('div', { style: 'height:10px;background:#334155;border-radius:5px;overflow:hidden;margin-top:4px;' }, el('div', { style: 'width:' + mPct + '%;height:100%;background:#EF4444;' }))
+          ])
+        ]);
+        setMount('appContainer', [topCtrl, stage, pouchNode, el('div', { className: 'card', style: 'margin-top:10px;' }, [el('div', { className: 'card-title' }, '📜 回合交鋒實況')].concat(logsNodes, [ctrlBtn]))]);
         return;
       }
-
-      // 初畫面：最近 10 筆戰報選單 ＋ 直式完整戰果資訊卡（非群組左右滑動卡）
       const hist = APP_STATE.battleHistory || [];
-      if (hist.length === 0) {
-        document.getElementById('appContainer').innerHTML = topCtrlHtml + '<div class="card" style="text-align:center;padding:30px 14px;color:#64748B;">⚔️ 尚未有戰鬥紀錄，快去「⚡ 能量」完成家事出戰打怪吧！</div>';
-        return;
-      }
-      const tabsHtml = hist.map(function (h, i) {
-        return '<button type="button" class="btn btn-sm ' + (i === APP_STATE.expandedReportIdx ? 'btn-teal' : 'btn-slate') + '" style="margin:2px;" onclick="APP_STATE.expandedReportIdx=' + i + ';renderBattleTab()">[第' + (i + 1) + '戰] ' + h.choreName + '</button>';
-      }).join('');
-      const cur = hist[APP_STATE.expandedReportIdx] || hist[0];
+      if (hist.length === 0) { setMount('appContainer', [topCtrl, el('div', { className: 'card', style: 'text-align:center;padding:30px 14px;color:#64748B;' }, '⚔️ 尚未有戰鬥紀錄，快去「⚡ 能量」完成家事出戰打怪吧！')]); return; }
+      const tabs = hist.map(function (h, i) { return el('button', { type: 'button', className: 'btn btn-sm ' + (i === APP_STATE.expandedReportIdx ? 'btn-teal' : 'btn-slate'), style: 'margin:2px;', onclick: function () { APP_STATE.expandedReportIdx = i; renderBattleTab(); } }, '[第' + (i + 1) + '戰] ' + h.choreName); });
+      const cur = hist[APP_STATE.expandedReportIdx] || hist.slice(0, 1).shift();
       const lootText = (cur.lootItemsList && cur.lootItemsList.length > 0) ? cur.lootItemsList.map(function (x) { return x.text; }).join('、') : '無實體物品掉落';
-      const roundsDetail = (cur.roundsLog || []).map(function (r) { return '<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;"><strong>R' + r.round + '：</strong>' + r.atkText + ' ｜ ' + r.defText + '</div>'; }).join('');
+      const rNodes = (cur.roundsLog || []).map(function (r) { return el('div', { style: 'font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;' }, 'R' + r.round + '：' + r.atkText + ' ｜ ' + r.defText); });
+      setMount('appContainer', [
+        topCtrl,
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🗂️ 最近 10 筆戰報切換'), el('div', null, tabs)]),
+        el('div', { className: 'card', style: 'border-color:#0D9488;' }, [
+          el('div', { className: 'card-title' }, [el('span', null, cur.killed ? '🏆 怪物討伐大捷' : '💨 怪獸負傷撤退'), el('span', { style: 'color:#0F766E;' }, '+' + cur.mins + ' 分')]),
+          el('div', { style: 'font-size:14px;font-weight:800;margin-bottom:6px;' }, '🧺 任務：' + cur.choreName + '（✨ +' + cur.earnedExp + ' EXP）'),
+          cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-weight:700;' }, '⚠️ 本次為純計工時紀錄') : el('div', null, [
+            el('div', { style: 'background:#F8FAFC;padding:10px;border-radius:10px;font-size:13px;line-height:1.6;' }, [
+              el('div', null, '👾 遭遇對手：' + cur.monsterName + '（總傷 -' + cur.dealtDamage + ' HP）'),
+              el('div', null, '💰 獲得金幣：+' + cur.lootCoins + ' 枚（公庫 +' + cur.taxCoins + ' 枚）'),
+              el('div', null, '🎁 戰利品：' + lootText),
+el('div', null, '❤️ 戰後生命：' + cur.memberHpAfter + ' HP（累計承傷 -' + cur.counterDamage + '）')
+]),
+el('div', { style: 'margin-top:8px;' }, rNodes),
+el('button', { className: 'btn btn-indigo', onclick: function () { if (APP_STATE.prefs.combatMode === 'off') APP_STATE.prefs.combatMode = 'auto'; APP_STATE.activeBatchBattles = [cur]; APP_STATE.battleStepIdx = 0; APP_STATE.battleRoundIdx = 0; renderBattleTab(); } }, '🎬 重播本場戰鬥動畫')
+])
+])
+]);
+}
 
-      document.getElementById('appContainer').innerHTML = topCtrlHtml +
-        '<div class="card"><div class="card-title">🗂️ 最近 10 筆戰報切換</div><div>' + tabsHtml + '</div></div>' +
-        '<div class="card" style="border-color:#0D9488;">' +
-          '<div class="card-title"><span>' + (cur.killed ? '🏆 怪物討伐大捷' : '💨 怪獸負傷撤退') + '</span><span style="color:#0F766E;">+' + cur.mins + ' 分</span></div>' +
-'🧺 任務：' + cur.choreName + '（✨ +' + cur.earnedExp + ' EXP）' +
-(cur.isPureRecordOnly ? '⚠️ 本次為純計工時紀錄，未進入怪物戰鬥' :
-'' +
-'👾 遭遇對手：' + cur.monsterName + '（總傷 -' + cur.dealtDamage + ' HP）' +
-'💰 獲得金幣：+' + cur.lootCoins + ' 枚（公庫 +' + cur.taxCoins + ' 枚）' +
-'🎁 戰利品：' + lootText + '' +
-'❤️ 戰後生命：' + cur.memberHpAfter + ' HP（累計承傷 -' + cur.counterDamage + '）' +
-'' +
-'' + roundsDetail + '' +
-'🎬 重播本場戰鬥動畫') +
-'';
-}
-// 【模組代碼】H-03C｜切換戰報動畫開關、男女勇者造型與重播指定戰報｜無
-function toggleBattleAnimSwitch() {
-const next = (APP_STATE.prefs.combatMode === 'off') ? 'auto' : 'off';
-updateCombatPref('combatMode', next);
-renderBattleTab();
-}
-function setHeroGender(g) {
-APP_STATE.prefs.gender = g;
-localStorage.setItem('V8_PREF_GENDER', g);
-renderBattleTab();
-}
-function replaySingleBattle(idx) {
-const item = APP_STATE.battleHistory[idx];
-if (!item) return;
-if (APP_STATE.prefs.combatMode === 'off') APP_STATE.prefs.combatMode = 'auto';
-APP_STATE.activeBatchBattles = [item];
-APP_STATE.battleStepIdx = 0;
-APP_STATE.battleRoundIdx = 0;
-renderBattleTab();
-}    
-
-    // 【模組代碼】H-04｜渲染「🎒 背包與角色」頁籤（含五維屬性配點、藥水批量智慧補滿與我的近期紀錄入口）｜成員主檔表
     function renderBagAndCharacterTab() {
-      const mem = APP_STATE.data.member;
-      const st = mem.status || {};
-      const inv = mem.inventory || {};
-      const bag = inv.bag || [];
-      const maxSlots = st.bag_slots || 6;
-      const lv = (mem.levelInfo && mem.levelInfo.level) || 1;
-      const stats = st.stats || { str: 5, vit: 5, int: 5, agi: 5, luk: 5 };
-      const availPts = st.stat_pts || 0;
-      const draftUsed = Object.values(APP_STATE.statDraft).reduce(function (a, b) { return a + b; }, 0);
-      const remPts = Math.max(0, availPts - draftUsed);
-
-      const statMeta = [
-        { k: 'str', label: '💪 力量 STR', desc: '物理職業基礎攻擊加成（每點 +0.36% 物理傷害）。' },
-        { k: 'vit', label: '🛡️ 體質 VIT', desc: '提升物理防禦減傷點數（每點 +3 點物防值），並提高升級時 Max HP 與精力上限成長幅度。' },
-        { k: 'int', label: '🔮 智力 INT', desc: '提升法術傷害（+0.52%）、治療量（+0.35%）、魔法防禦點數（+3 點）與升級 Max MP 上限。' },
-        { k: 'agi', label: '🍃 敏捷 AGI', desc: '提升暴擊/閃避/格擋機能點數（每點 +3.5 點）、命中積分與遊俠遠程攻擊。' },
-        { k: 'luk', label: '🍀 幸運 LUK', desc: '提升機能點數（+1 點）、命中積分，並依平滑曲線提高打怪金幣與黃金寶箱怪遭遇率。' }
-      ];
-
-      const statsRowsHtml = statMeta.map(function (sm) {
+      const mem = APP_STATE.data.member, st = mem.status || {}, bag = (mem.inventory && mem.inventory.bag) || [], maxSlots = st.bag_slots || 6, lv = (mem.levelInfo && mem.levelInfo.level) || 1;
+      const stats = st.stats || { str: 5, vit: 5, int: 5, agi: 5, luk: 5 }, availPts = st.stat_pts || 0, draftUsed = Object.values(APP_STATE.statDraft).reduce(function (a, b) { return a + b; }, 0), remPts = Math.max(0, availPts - draftUsed);
+      const statMeta = [{ k: 'str', label: '💪 力量 STR', desc: '物理職業基礎攻擊加成（每點 +0.36%）。' }, { k: 'vit', label: '🛡️ 體質 VIT', desc: '提升物理防禦減傷點數與升級 Max HP/精力上限。' }, { k: 'int', label: '🔮 智力 INT', desc: '提升法術傷害、治療量、魔防點數與升級 Max MP。' }, { k: 'agi', label: '🍃 敏捷 AGI', desc: '提升暴擊/閃避/格擋機能點數與命中積分。' }, { k: 'luk', label: '🍀 幸運 LUK', desc: '提升打怪金幣與黃金寶箱怪遭遇率。' }];
+      const statsRows = statMeta.map(function (sm) {
         const curVal = (stats[sm.k] || 5) + (APP_STATE.statDraft[sm.k] || 0);
-        const ctrlHtml = (lv >= 10 && availPts > 0)
-          ? '<div style="display:flex;align-items:center;gap:6px;">' +
-              '<button type="button" class="btn btn-sm btn-slate" style="padding:3px 9px;" onclick="adjStatDraft(\'' + sm.k + '\',-1)">－</button>' +
-              '<span style="font-weight:800;min-width:24px;text-align:center;">' + curVal + '</span>' +
-              '<button type="button" class="btn btn-sm btn-teal" style="padding:3px 9px;" onclick="adjStatDraft(\'' + sm.k + '\',1)">＋</button></div>'
-          : '<span style="font-weight:800;color:#0F172A;">' + curVal + '</span>';
-        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #F1F5F9;">' +
-          '<span style="font-weight:800;color:#1E293B;cursor:pointer;text-decoration:underline dotted;" onclick="showStatHelpModal(\'' + sm.label + '\',\'' + sm.desc + '\')">' + sm.label + ' ℹ️</span>' + ctrlHtml + '</div>';
-      }).join('');
-
-      const commitStatBtn = (lv >= 10 && availPts > 0)
-        ? '<button class="btn btn-indigo" ' + (draftUsed <= 0 ? 'disabled' : '') + ' onclick="confirmAllocateStats()">✨ 確認分配屬性點數（已配 ' + draftUsed + '/' + availPts + ' 點）</button>'
-        : '';
+        const ctrl = (lv >= 10 && availPts > 0) ? el('div', { style: 'display:flex;align-items:center;gap:6px;' }, [
+          el('button', { type: 'button', className: 'btn btn-sm btn-slate', style: 'padding:3px 9px;', onclick: function () { if ((APP_STATE.statDraft[sm.k] || 0) > 0) { APP_STATE.statDraft[sm.k]--; renderBagAndCharacterTab(); } } }, '－'),
+          el('span', { style: 'font-weight:800;min-width:24px;text-align:center;' }, String(curVal)),
+          el('button', { type: 'button', className: 'btn btn-sm btn-teal', style: 'padding:3px 9px;', onclick: function () { if (draftUsed < availPts) { APP_STATE.statDraft[sm.k] = (APP_STATE.statDraft[sm.k] || 0) + 1; renderBagAndCharacterTab(); } } }, '＋')
+        ]) : el('span', { style: 'font-weight:800;' }, String(curVal));
+        return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #F1F5F9;' }, [
+          el('span', { style: 'font-weight:800;cursor:pointer;text-decoration:underline dotted;', onclick: function () { openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#4F46E5;margin-bottom:8px;' }, sm.label), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, sm.desc), el('button', { className: 'btn btn-teal', onclick: closeCenterModal }, '我知道了')]); } }, sm.label + ' ℹ️'), ctrl
+        ]);
+      });
+      const commitBtn = (lv >= 10 && availPts > 0) ? el('button', { className: 'btn btn-indigo', disabled: draftUsed <= 0, onclick: function () {
+        const snapDraft = Object.assign({}, APP_STATE.statDraft);
+        openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 屬性配點・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確認後屬性點數將永久不可逆寫入角色數值！確定要分配嗎？'), el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'allocate_stat_pts', addStats: snapDraft }).then(function () { APP_STATE.statDraft = { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }; }); } }, '✅ 再次確認・永久配點'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')]);
+      } }, '✨ 確認分配屬性點數（已配 ' + draftUsed + '/' + availPts + ' 點）') : null;
 
       const bagCells = [];
       for (let i = 0; i < maxSlots; i++) {
         const it = bag[i];
-        if (!it) { bagCells.push('<div class="bag-cell"></div>'); continue; }
+        if (!it) { bagCells.push(el('div', { className: 'bag-cell' })); continue; }
         const n = String(it.name || '');
-        const iconHtml = (it.type === 'consumable' && n.indexOf('治癒') !== -1)
-          ? '<div class="icon-box"><div class="vial-cork"></div><div class="vial-rim"></div><div class="vial-tube"><div class="vial-liq-red"></div></div></div>'
-          : ((it.type === 'consumable' && n.indexOf('魔力') !== -1)
-              ? '<div class="icon-box"><div class="vial-cork"></div><div class="vial-rim"></div><div class="vial-tube"><div class="vial-liq-blue"></div></div></div>'
-              : '<div class="icon-box" style="font-size:24px;">' + (it.type === 'equip' ? '⚔️' : (n.indexOf('咖啡') !== -1 ? '☕' : '💎')) + '</div>');
-        const subText = it.type === 'equip' ? ('+' + (it.bonus || 0)) : ('x' + (it.qty || 1));
-        bagCells.push('<div class="bag-cell tier-' + (it.tier || 'white') + '" onclick="onClickBagSlot(' + i + ')">' + iconHtml + '<div style="font-size:12px;font-weight:800;margin-top:2px;">' + n + '</div><div style="font-size:12px;font-weight:800;">' + subText + '</div></div>');
+        const iconNode = (it.type === 'consumable' && (n.indexOf('治癒') !== -1 || n.indexOf('魔力') !== -1))
+          ? el('div', { className: 'icon-box' }, [el('div', { className: 'vial-cork' }), el('div', { className: 'vial-rim' }), el('div', { className: 'vial-tube' }, el('div', { className: n.indexOf('治癒') !== -1 ? 'vial-liq-red' : 'vial-liq-blue' }))])
+          : el('div', { className: 'icon-box', style: 'font-size:24px;' }, it.type === 'equip' ? '⚔️' : (n.indexOf('咖啡') !== -1 ? '☕' : '💎'));
+        bagCells.push(el('div', { className: 'bag-cell tier-' + (it.tier || 'white'), onclick: function () {
+          if (it.type === 'consumable') { if (it.heal > 0) return openBatchPotionModal('feed', ''); if (it.mp > 0) return openBatchPotionModal('mp', ''); if (it.stamina > 0) return openBatchPotionModal('stamina', ''); }
+          if (it.type === 'equip') { openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '⚔️ 穿戴裝備・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確定要穿戴【' + it.name + '】嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'equip_item', bagIdx: i }); } }, '✅ 確認穿戴'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]); return; }
+          showToast('💎 【' + it.name + '】x' + (it.qty || 1));
+        } }, [iconNode, el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, n), el('div', { style: 'font-size:12px;font-weight:800;' }, it.type === 'equip' ? ('+' + (it.bonus || 0)) : ('x' + (it.qty || 1)))]));
       }
 
       const shelfCards = (APP_STATE.data.shopShelf || []).map(function (s) {
-        return '<div style="border:1.5px solid #0D9488;border-radius:10px;padding:8px 6px;text-align:center;background:#F0FDFA;">' +
-          '<div style="font-size:13px;font-weight:800;color:#0F172A;">' + s.displayName + '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:center;gap:3px;margin-top:6px;">' +
-            '<button type="button" onclick="adjustShopQty(\'' + s.shelfId + '\',' + s.price + ',-1)" style="width:24px;height:26px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;">－</button>' +
-            '<input id="qty_' + s.shelfId + '" type="number" min="1" max="99" value="1" oninput="syncShopTotal(\'' + s.shelfId + '\',' + s.price + ',false)" style="width:36px;height:26px;text-align:center;border:1px solid #0D9488;border-radius:6px;font-size:13px;font-weight:800;" />' +
-            '<button type="button" onclick="adjustShopQty(\'' + s.shelfId + '\',' + s.price + ',1)" style="width:24px;height:26px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;">＋</button>' +
-          '</div><button id="buyBtn_' + s.shelfId + '" class="btn btn-teal btn-sm" style="margin-top:6px;width:100%;" onclick="buyShopShelfBatch(\'' + s.shelfId + '\',this)">🪙 ' + s.price + ' 金</button></div>';
-      }).join('');
+        const qtyInp = el('input', { type: 'number', min: '1', max: '99', value: '1', style: 'width:36px;height:26px;text-align:center;border:1px solid #0D9488;border-radius:6px;font-size:13px;font-weight:800;' });
+        const buyBtn = el('button', { className: 'btn btn-teal btn-sm', style: 'margin-top:6px;width:100%;', onclick: function () { callLiffPostApi({ action: 'buy_item', shelfId: s.shelfId, qty: Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)) }, buyBtn); } }, '🪙 ' + s.price + ' 金');
+        const syncP = function () { const v = Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)); qtyInp.value = v; buyBtn.textContent = '🪙 ' + (s.price * v) + ' 金'; };
+        qtyInp.oninput = syncP;
+        return el('div', { style: 'border:1.5px solid #0D9488;border-radius:10px;padding:8px 6px;text-align:center;background:#F0FDFA;' }, [
+          el('div', { style: 'font-size:13px;font-weight:800;' }, s.displayName),
+          el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:3px;margin-top:6px;' }, [
+            el('button', { type: 'button', style: 'width:24px;height:26px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); syncP(); } }, '－'),
+            qtyInp,
+            el('button', { type: 'button', style: 'width:24px;height:26px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;', onclick: function () { qtyInp.value = Math.min(99, (parseInt(qtyInp.value, 10) || 1) + 1); syncP(); } }, '＋')
+          ]), buyBtn
+        ]);
+      });
 
-      document.getElementById('appContainer').innerHTML =
-        (Math.floor(st.hp || 0) < 50 ? '<button class="btn btn-red" style="margin-bottom:10px;" onclick="callLiffPostApi({action:\'sos_help\'},this)">🆘 血量過低・向群組夥伴求救</button>' : '') +
-        '<div class="card"><div class="card-title"><span>📊 角色五維屬性</span><span style="font-size:12px;color:#4F46E5;">' + (lv >= 10 ? ('剩餘點數：' + remPts) : 'Lv.10 解鎖配點') + '</span></div>' + statsRowsHtml + commitStatBtn + '</div>' +
-        '<div class="card"><div class="card-title"><span>' + (maxSlots >= 12 ? '🎒 隨身背包' : '👛 隨身物品') + ' (' + bag.length + '/' + maxSlots + '格)</span><span style="font-size:11px;color:#64748B;">點擊可批量飲用或穿戴</span></div><div class="bag-grid">' + bagCells.join('') + '</div></div>' +
-        '<div class="card"><div class="card-title"><span>🏪 家園金幣補給商店</span><span style="font-size:12px;color:#059669;">持有 ' + (st.coins || 0) + ' 金</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">' + shelfCards + '</div></div>' +
-        '<div class="card"><div class="card-title">📜 我的近期紀錄與休假</div>' +
-          '<button class="btn btn-indigo" onclick="openRecentRecordsModal()">📜 查詢我的近期紀錄（15筆・誤點撤銷）</button>' +
-          '<button class="btn ' + (st.on_leave ? 'btn-green' : 'btn-slate') + '" onclick="callLiffPostApi({action:\'' + (st.on_leave ? 'leave_end' : 'leave_apply') + '\'},this)">' + (st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式') + '</button></div>';
-    }
-
-    // 【模組代碼】H-04B｜五維屬性說明彈窗、自由配點增減與「再次確認」不可逆視窗｜無
-    function showStatHelpModal(title, desc) {
-      openCenterModal('<div style="font-size:17px;font-weight:800;color:#4F46E5;margin-bottom:8px;">' + title + '</div><div style="font-size:14px;color:#1E293B;line-height:1.55;margin-bottom:14px;">' + desc + '</div><button class="btn btn-teal" onclick="closeCenterModal()">我知道了</button>');
-    }
-    function adjStatDraft(k, delta) {
-      const avail = (APP_STATE.data.member.status && APP_STATE.data.member.status.stat_pts) || 0;
-      const used = Object.values(APP_STATE.statDraft).reduce(function (a, b) { return a + b; }, 0);
-      const cur = APP_STATE.statDraft[k] || 0;
-      if (delta > 0 && used < avail) APP_STATE.statDraft[k] = cur + 1;
-      if (delta < 0 && cur > 0) APP_STATE.statDraft[k] = cur - 1;
-      renderBagAndCharacterTab();
-    }
-    function confirmAllocateStats() {
-      const d = APP_STATE.statDraft;
-      openCenterModal('<div style="font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;">⚠️ 屬性配點・再次確認</div><div style="font-size:14px;color:#1E293B;line-height:1.55;margin-bottom:14px;">確認後屬性點數將<strong>永久不可逆</strong>寫入角色數值！確定要分配嗎？</div><button class="btn btn-indigo" onclick="closeCenterModal();callLiffPostApi({action:\'allocate_stat_pts\',addStats:' + JSON.stringify(d).replace(/"/g, '&quot;') + '}).then(function(){APP_STATE.statDraft={str:0,vit:0,int:0,agi:0,luk:0};})">✅ 再次確認・永久配點</button><button class="btn btn-slate" onclick="closeCenterModal()">✖ 取消返回</button>');
+      setMount('appContainer', [
+        Math.floor(st.hp || 0) < 50 ? el('button', { className: 'btn btn-red', style: 'margin-bottom:10px;', onclick: function () { callLiffPostApi({ action: 'sos_help' }, this); } }, '🆘 血量過低・向群組夥伴求救') : null,
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '📊 角色五維屬性'), el('span', { style: 'font-size:12px;color:#4F46E5;' }, lv >= 10 ? ('剩餘點數：' + remPts) : 'Lv.10 解鎖配點')])].concat(statsRows, [commitBtn])),
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, (maxSlots >= 12 ? '🎒 隨身背包' : '👛 隨身物品') + ' (' + bag.length + '/' + maxSlots + '格)'), el('span', { style: 'font-size:11px;color:#64748B;' }, '點擊可批量飲用或穿戴')]), el('div', { className: 'bag-grid' }, bagCells)]),
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '🏪 家園金幣補給商店'), el('span', { style: 'font-size:12px;color:#059669;' }, '持有 ' + (st.coins || 0) + ' 金')]), el('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;' }, shelfCards)]),
+        el('div', { className: 'card' }, [
+          el('div', { className: 'card-title' }, '📜 我的近期紀錄與休假'),
+          el('button', { className: 'btn btn-indigo', onclick: openRecentRecordsModal }, '📜 查詢我的近期紀錄（15筆・誤點撤銷）'),
+          el('button', { className: 'btn ' + (st.on_leave ? 'btn-green' : 'btn-slate'), onclick: function () { callLiffPostApi({ action: st.on_leave ? 'leave_end' : 'leave_apply' }, this); } }, st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式')
+        ])
+      ]);
     }
 
-    // 【模組代碼】H-04C｜點擊背包格子與正中央「藥水批量飲用／餵食智慧補滿 MAX 視窗」｜無
-    async function onClickBagSlot(idx) {
-      const bag = (APP_STATE.data.member.inventory && APP_STATE.data.member.inventory.bag) || [];
-      const item = bag[idx];
-      if (!item) return;
-      if (item.type === 'consumable') {
-        if (item.heal > 0) return openBatchPotionModal('feed', '');
-        if (item.mp > 0) return openBatchPotionModal('mp', '');
-        if (item.stamina > 0) return openBatchPotionModal('stamina', '');
-      }
-      if (item.type === 'equip') {
-        openCenterModal('<div style="font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;">⚔️ 穿戴裝備・再次確認</div><div style="font-size:14px;margin-bottom:14px;">確定要穿戴【' + item.name + '】嗎？</div><button class="btn btn-teal" onclick="closeCenterModal();callLiffPostApi({action:\'equip_item\',bagIdx:' + idx + '})">✅ 確認穿戴</button><button class="btn btn-slate" onclick="closeCenterModal()">✖ 取消</button>');
-        return;
-      }
-      showToast('💎 【' + item.name + '】x' + (item.qty || 1));
-    }
     function openBatchPotionModal(mode, preTargetUid) {
-      const mem = APP_STATE.data.member;
-      const bag = (mem.inventory && mem.inventory.bag) || [];
-      const stock = bag.reduce(function (s, it) {
-        if (it.type !== 'consumable') return s;
-        if (mode === 'feed' && it.heal > 0) return s + (it.qty || 1);
-        if (mode === 'mp' && it.mp > 0) return s + (it.qty || 1);
-        if (mode === 'stamina' && it.stamina > 0) return s + (it.qty || 1);
-        return s;
-      }, 0);
+      const mem = APP_STATE.data.member, bag = (mem.inventory && mem.inventory.bag) || [];
+      const stock = bag.reduce(function (s, it) { if (it.type !== 'consumable') return s; if (mode === 'feed' && it.heal > 0) return s + (it.qty || 1); if (mode === 'mp' && it.mp > 0) return s + (it.qty || 1); if (mode === 'stamina' && it.stamina > 0) return s + (it.qty || 1); return s; }, 0);
       if (stock <= 0) return showToast('🎒 背包裡沒有對應的藥水庫存喔！');
       const allies = (APP_STATE.data.members || []).filter(function (m) { return m.userId !== APP_STATE.userId; });
-      const targetSelectHtml = mode === 'feed'
-? '選擇受援夥伴：' + allies.map(function (a) { return '<option value="' + a.userId + '" ' + (a.userId === preTargetUid ? 'selected' : '') + '>' + a.name + '（HP ' + a.hp + '）'; }).join('') + ''
-: '';
-const st = mem.status || {};
-const deficit = mode === 'mp' ? Math.max(0, (st.max_mp || 100) - Math.floor(st.mp || 0)) : (mode === 'stamina' ? Math.max(0, (st.max_stamina || 100) - Math.floor(st.stamina || 0)) : 40);
-const maxNeed = Math.min(stock, Math.max(1, Math.ceil(deficit / 20)));
-openCenterModal('🧪 批量使用藥水（庫存 ' + stock + ' 瓶）' + targetSelectHtml +
-'' +
-'－' +
-'' +
-'＋' +
-'MAX 智慧補滿' +
-'' +
-'✅ 確認使用✖ 取消');
+      const targetSel = mode === 'feed' ? el('select', { className: 'form-select' }, allies.map(function (a) { return el('option', { value: a.userId, selected: a.userId === preTargetUid }, a.name + '（HP ' + a.hp + '）'); })) : null;
+      const st = mem.status || {}, deficit = mode === 'mp' ? Math.max(0, (st.max_mp || 100) - Math.floor(st.mp || 0)) : (mode === 'stamina' ? Math.max(0, (st.max_stamina || 100) - Math.floor(st.stamina || 0)) : 40);
+      const maxNeed = Math.min(stock, Math.max(1, Math.ceil(deficit / 20)));
+      const qtyInp = el('input', { type: 'number', min: '1', max: String(stock), value: '1', style: 'width:64px;height:36px;text-align:center;font-size:16px;font-weight:800;border:1.5px solid #0D9488;border-radius:8px;' });
+      openCenterModal([
+        el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '🧪 批量使用藥水（庫存 ' + stock + ' 瓶）'),
+        targetSel,
+el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;' }, [
+el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); } }, '－'),
+qtyInp,
+el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.min(stock, (parseInt(qtyInp.value, 10) || 1) + 1); } }, '＋'),
+el('button', { type: 'button', className: 'btn btn-sm btn-amber', onclick: function () { qtyInp.value = maxNeed; } }, 'MAX 智慧補滿')
+]),
+el('button', { className: 'btn btn-green', onclick: function () { const q = Math.max(1, parseInt(qtyInp.value, 10) || 1); const tUid = targetSel ? targetSel.value : ''; closeCenterModal(); if (mode === 'feed') callLiffPostApi({ action: 'feed_potion_batch', targetUid: tUid, qty: q }); else callLiffPostApi({ action: 'use_item_batch', itemType: mode, qty: q }); } }, '✅ 確認使用'),
+el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
+]);
 }
-async function submitBatchPotion(mode) {
-const qty = Math.max(1, parseInt(document.getElementById('potBatchQty').value, 10) || 1);
-const tUid = mode === 'feed' && document.getElementById('potTargetUid') ? document.getElementById('potTargetUid').value : '';
-closeCenterModal();
-if (mode === 'feed') await callLiffPostApi({ action: 'feed_potion_batch', targetUid: tUid, qty: qty });
-else await callLiffPostApi({ action: 'use_item_batch', itemType: mode, qty: qty });
-}
-// 【模組代碼】H-04D｜查詢「我的近期紀錄（15筆）」與三道防洗撤銷回滾彈窗｜家事紀錄表
 async function openRecentRecordsModal() {
-openCenterModal('⏳ 正在讀取最近 15 筆紀錄...');
+openCenterModal(el('div', { style: 'text-align:center;padding:20px;font-weight:700;' }, '⏳ 正在讀取最近 15 筆紀錄...'));
 const res = await fetch(GAS_API_URL + '?api=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'get_recent_records', groupId: APP_STATE.groupId, userId: APP_STATE.userId }) });
 const json = await res.json();
 if (!json.ok) { closeCenterModal(); return showToast('⚠️ 讀取紀錄失敗'); }
-const rows = (json.records || []).map(function (r) {
-const revBtn = r.canRevoke ? '<button class="btn btn-sm btn-red" onclick="confirmRevokeRecord(' + r.rowIdx + ','' + r.choreName.replace(/'/g, "\'") + '')">↩️ 撤銷' : '已鎖定';
-return '' + r.choreName + ' (+' + r.mins + '分)' + r.timeStr + '' + revBtn + '';
-}).join('') || '尚無近期紀錄';
-openCenterModal('📜 我的近期紀錄（本週剩餘撤銷：' + json.remainRevoke + '/3 次）' + rows + '✖ 關閉視窗');
+const listNodes = (json.records || []).map(function (r) {
+const rightNode = r.canRevoke ? el('button', { className: 'btn btn-sm btn-red', onclick: function () {
+openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 誤點撤銷・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確定要撤銷【' + r.choreName + '】嗎？系統將全額收回經驗值、金幣與掉落戰利品並消耗 1 次本週撤銷額度。'), el('button', { className: 'btn btn-red', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'revoke_record', rowIdx: r.rowIdx }); } }, '↩️ 再次確認・立即撤銷'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')]);
+} }, '↩️ 撤銷') : el('span', { style: 'font-size:11px;color:#94A3B8;' }, '已鎖定');
+return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #E2E8F0;font-size:13px;' }, [el('div', null, [el('strong', null, r.choreName + ' (+' + r.mins + '分)'), el('div', { style: 'font-size:11px;color:#64748B;' }, r.timeStr)]), rightNode]);
+});
+openCenterModal([
+el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:6px;' }, '📜 我的近期紀錄（本週剩餘撤銷：' + json.remainRevoke + '/3 次）'),
+el('div', { style: 'max-height:300px;overflow-y:auto;' }, listNodes.length ? listNodes : el('div', { style: 'text-align:center;color:#64748B;padding:14px;' }, '尚無近期紀錄')),
+el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 關閉視窗')
+]);
 }
-function confirmRevokeRecord(rowIdx, choreName) {
-openCenterModal('⚠️ 誤點撤銷・再次確認確定要撤銷【' + choreName + '】嗎？系統將全額收回經驗值、金幣與掉落戰利品並消耗 1 次本週撤銷額度。↩️ 再次確認・立即撤銷✖ 取消返回');
-}
-// 【模組代碼】H-05｜商店數量微調、暖心補登、見證待審、新增家事與管理者設定頁籤｜全表
-function adjustShopQty(shelfId, unitPrice, delta) { const el = document.getElementById('qty_' + shelfId); if (el) { el.value = Math.min(99, Math.max(1, (parseInt(el.value, 10) || 1) + delta)); syncShopTotal(shelfId, unitPrice, true); } }
-function syncShopTotal(shelfId, unitPrice, clamp) { const el = document.getElementById('qty_' + shelfId), btn = document.getElementById('buyBtn_' + shelfId); if (!el || !btn) return; let v = parseInt(el.value, 10); if (isNaN(v)) v = 1; v = Math.min(99, Math.max(1, v)); if (clamp) el.value = v; btn.textContent = '🪙 ' + (unitPrice * v) + ' 金'; }
-async function buyShopShelfBatch(shelfId, btnEl) { const el = document.getElementById('qty_' + shelfId); await callLiffPostApi({ action: 'buy_item', shelfId: shelfId, qty: el ? Math.min(99, Math.max(1, parseInt(el.value, 10) || 1)) : 1 }, btnEl); }
 function renderBackdateTab() {
-const opts = (APP_STATE.data.chores || []).map(function (c) { return '' + c.name + '（+' + c.mins + ' 分鐘）'; }).join('');
+const sel = el('select', { className: 'form-select' }, (APP_STATE.data.chores || []).map(function (c) { return el('option', { value: c.name }, c.name + '（+' + c.mins + ' 分鐘）'); }));
 const nowIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-document.getElementById('appContainer').innerHTML = '📝 申請暖心補登（限當週・每週上限 3 次）' + opts + '🌸 送出暖心補登申請';
+const dtInp = el('input', { type: 'datetime-local', className: 'form-input', value: nowIso, max: nowIso });
+setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '📝 申請暖心補登（限當週・每週上限 3 次）'), sel, dtInp, el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'submit_backdate', choreName: sel.value, targetDateStr: dtInp.value }, this); } }, '🌸 送出暖心補登申請')]));
 }
 function renderAuditTab() {
-const audits = APP_STATE.data.audits || [];
-const canWitness = (['設計者', '管理者', '有權限'].indexOf(APP_STATE.data.member.role || '') !== -1);
-if (audits.length === 0) { document.getElementById('appContainer').innerHTML = '🎉 目前沒有等待見證的補登申請喔！'; return; }
-document.getElementById('appContainer').innerHTML = audits.map(function (a) {
-return '👤 ' + a.applicant + '+' + a.mins + ' 分🧺 ' + a.choreName + '（' + a.actDate + '）' + (canWitness ? '💗 感謝守護・一鍵蓋章' : '🔒 需具見證權限的夥伴蓋章') + '';
-}).join('');
+const audits = APP_STATE.data.audits || [], canWitness = (['設計者', '管理者', '有權限'].indexOf(APP_STATE.data.member.role || '') !== -1);
+if (audits.length === 0) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:28px;' }, '🎉 目前沒有等待見證的補登申請喔！')); return; }
+setMount('appContainer', audits.map(function (a) {
+return el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '👤 ' + a.applicant), el('span', null, '+' + a.mins + ' 分')]), el('div', null, '🧺 ' + a.choreName + '（' + a.actDate + '）'), canWitness ? el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'approve_backdate', reqId: a.reqId }, this); } }, '💗 感謝守護・一鍵蓋章') : el('div', { style: 'font-size:12px;color:#64748B;margin-top:6px;' }, '🔒 需具見證權限的夥伴蓋章')]);
+}));
 }
 function renderAddChoreTab() {
 const freqs = ['隨時', '天天', '平日', '假日', '收運日', '每週', '雙週', '每月', '每季', '半年', '每年', '農曆年前'];
-document.getElementById('appContainer').innerHTML = '➕ 新增家事項目（工時 5～60 分鐘）' + freqs.map(function (f) { return '' + f + ''; }).join('') + '🎉 確認新增家事項目';
+const nInp = el('input', { type: 'text', maxlength: '10', placeholder: '家事名稱（2～10字）', className: 'form-input' });
+const mInp = el('input', { type: 'number', min: '5', max: '60', value: '15', className: 'form-input' });
+const fSel = el('select', { className: 'form-select' }, freqs.map(function (f) { return el('option', { value: f }, f); }));
+const cInp = el('input', { type: 'text', maxlength: '8', value: '廚房餐飲', className: 'form-input' });
+setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '➕ 新增家事項目（工時 5～60 分鐘）'), nInp, mInp, fSel, cInp, el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'add_chore', name: nInp.value.trim(), mins: parseInt(mInp.value, 10) || 0, freq: fSel.value, cat: cInp.value.trim() }, this); } }, '🎉 確認新增家事項目')]));
 }
 function renderAdminTab() {
 const isManager = (['設計者', '管理者'].indexOf(APP_STATE.data.member.role || '') !== -1);
-if (!isManager) { document.getElementById('appContainer').innerHTML = '🔒 此頁面僅限「管理者」權限操作喔！'; return; }
+if (!isManager) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:28px;' }, '🔒 此頁面僅限「管理者」權限操作喔！')); return; }
 const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
+const taxInp = el('input', { type: 'number', min: '5', max: '30', step: '5', value: String(curTax), className: 'form-input' });
 const rows = (APP_STATE.data.members || []).map(function (m) {
-return '👤 ' + m.name + '';
-}).join('');
-document.getElementById('appContainer').innerHTML = '🏖️ 全家休假模式' + (isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式') + '⚙️ 團隊低消、倍率與公庫比率' + rows + '✅ 儲存全部管理者設定';
-}
-async function submitAdminBatchForm(btnEl) {
-const taxRate = Math.min(0.30, Math.max(0.05, (parseFloat(document.getElementById('admTaxInput').value) || 10) / 100));
-const updates = [];
+const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' });
+const mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
+return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:8px 0;' }, [el('div', { style: 'font-weight:800;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, [qInp, mInp])]);
+});
+setMount('appContainer', [
+el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式')]),
+el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '⚙️ 團隊低消、倍率與公庫比率'), taxInp].concat(rows, [el('button', { className: 'btn btn-teal', onclick: function () {
+const taxRate = Math.min(0.30, Math.max(0.05, (parseFloat(taxInp.value) || 10) / 100)), updates = [];
 document.querySelectorAll('.adm-quota-input').forEach(function (qEl) { const uid = qEl.getAttribute('data-uid'), mEl = document.querySelector('.adm-mult-input[data-uid="' + uid + '"]'); updates.push({ userId: uid, quota: parseFloat(qEl.value) || 0, mult: mEl ? (parseFloat(mEl.value) || 1) : 1 }); });
-await callLiffPostApi({ action: 'admin_batch_save', taxRate: taxRate, updates: updates }, btnEl);
+callLiffPostApi({ action: 'admin_batch_save', taxRate: taxRate, updates: updates }, this);
+} }, '✅ 儲存全部管理者設定')]))
+]);
 }
 window.addEventListener('DOMContentLoaded', initLiffApp);
-    
+  </script>
+</body>
+</html>
+      
