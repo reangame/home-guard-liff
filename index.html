@@ -363,22 +363,55 @@ return;
 }
 await callLiffPostApi({ action: 'checkin_batch', chores: APP_STATE.selectedChores, useAura: APP_STATE.prefs.useAura, activeSkill: APP_STATE.prefs.activeSkill }, btnEl);
 }
-function buildHeroAvatarSvg(jobName, gender) {
-const isF = (gender === 'F'), j = String(jobName || '見習守護者'), ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
-const theme = j.indexOf('大盾') !== -1 ? { body: '#2563EB', cape: '#1D4ED8', trim: '#FACC15', wpn: '🛡️' } : (j.indexOf('補師') !== -1 ? { body: '#059669', cape: '#047857', trim: '#FEF08A', wpn: '🪄' } : (j.indexOf('法師') !== -1 ? { body: '#DC2626', cape: '#991B1B', trim: '#FDE047', wpn: '🔥' } : (j.indexOf('刺客') !== -1 ? { body: '#4F46E5', cape: '#312E81', trim: '#38BDF8', wpn: '🗡️' } : (j.indexOf('遊俠') !== -1 ? { body: '#15803D', cape: '#14532D', trim: '#BEF265', wpn: '🏹' } : (j.indexOf('匠師') !== -1 ? { body: '#B45309', cape: '#78350F', trim: '#FDBA74', wpn: '🔨' } : (j.indexOf('詩人') !== -1 ? { body: '#7C3AED', cape: '#5B21B6', trim: '#F0ABFC', wpn: '🎵' } : { body: '#0D9488', cape: '#115E59', trim: '#99F6E4', wpn: '⚔️' }))))));
-const svg = document.createElementNS(ns, 'svg');
-svg.setAttribute('viewBox', '0 0 96 100'); svg.setAttribute('width', '96'); svg.setAttribute('height', '100');
-const addSvg = function (t, a) { const n = document.createElementNS(ns, t); Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); }); svg.appendChild(n); };
-addSvg('ellipse', { cx: '48', cy: '92', rx: '26', ry: '6', fill: 'rgba(250,204,21,0.35)' });
-addSvg('path', { d: 'M26,48 L14,84 L82,84 L70,48 Z', fill: theme.cape });
-addSvg('path', isF ? { d: 'M26,28 Q22,60 18,68 L78,68 Q74,60 70,28 Z', fill: '#451A03' } : { d: 'M28,26 Q48,8 68,26 Z', fill: '#1E293B' });
-addSvg('circle', { cx: '48', cy: '30', r: '17', fill: '#FDE68A', stroke: '#D97706', 'stroke-width': '1.5' });
-addSvg('circle', { cx: '42', cy: '29', r: '2.5', fill: '#0F172A' }); addSvg('circle', { cx: '54', cy: '29', r: '2.5', fill: '#0F172A' });
-addSvg('path', { d: 'M43,37 Q48,41 53,37', stroke: '#B45309', 'stroke-width': '2', fill: 'none' });
-addSvg('rect', { x: '30', y: '48', width: '36', height: '30', rx: '9', fill: theme.body, stroke: theme.trim, 'stroke-width': '2.5' });
-addSvg('rect', { x: '34', y: '78', width: '10', height: '14', rx: '4', fill: '#334155' }); addSvg('rect', { x: '52', y: '78', width: '10', height: '14', rx: '4', fill: '#334155' });
-return el('div', { style: 'position:relative;width:96px;height:100px;margin:0 auto;' }, [svg, el('span', { style: 'position:absolute;right:0;bottom:16px;font-size:26px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.6));' }, theme.wpn)]);
-}
+    function buildHeroAvatarSvg(jobName, gender) {
+      const isF = (gender === 'F'), j = String(jobName || '見習守護者'), ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
+      const cfg = j.indexOf('大盾') !== -1 ? { c1: '#3B82F6', c2: '#1E3A8A', trim: '#FACC15', aura: '#60A5FA', wType: 'shield' }
+        : (j.indexOf('補師') !== -1 ? { c1: '#10B981', c2: '#065F46', trim: '#FEF08A', aura: '#34D399', wType: 'staff' }
+        : (j.indexOf('法師') !== -1 ? { c1: '#EF4444', c2: '#7F1D1D', trim: '#FDE047', aura: '#F87171', wType: 'orb' }
+        : (j.indexOf('刺客') !== -1 ? { c1: '#6366F1', c2: '#1E1B4B', trim: '#38BDF8', aura: '#818CF8', wType: 'dagger' }
+        : (j.indexOf('遊俠') !== -1 ? { c1: '#22C55E', c2: '#14532D', trim: '#BEF265', aura: '#4ADE80', wType: 'bow' }
+        : (j.indexOf('匠師') !== -1 ? { c1: '#F59E0B', c2: '#78350F', trim: '#FDBA74', aura: '#FBBF24', wType: 'hammer' }
+        : (j.indexOf('詩人') !== -1 ? { c1: '#A855F7', c2: '#4C1D95', trim: '#F0ABFC', aura: '#C084FC', wType: 'harp' }
+        : { c1: '#14B8A6', c2: '#115E59', trim: '#99F6E4', aura: '#2DD4BF', wType: 'sword' }))))));
+
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 120 124'); svg.setAttribute('width', '106'); svg.setAttribute('height', '110');
+      const add = function (p, t, a) { const n = document.createElementNS(ns, t); Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); }); p.appendChild(n); return n; };
+      const defs = add(svg, 'defs', {});
+      const grad = add(defs, 'linearGradient', { id: 'armorG_' + cfg.wType, x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+      add(grad, 'stop', { offset: '0%', 'stop-color': cfg.c1 }); add(grad, 'stop', { offset: '100%', 'stop-color': cfg.c2 });
+
+      // 1. 腳下發光魔法陣與能量粒子
+      add(svg, 'ellipse', { cx: '60', cy: '112', rx: '36', ry: '8', fill: 'none', stroke: cfg.aura, 'stroke-width': '2', 'stroke-dasharray': '6 3' });
+      add(svg, 'ellipse', { cx: '60', cy: '112', rx: '24', ry: '4.5', fill: cfg.aura, opacity: '0.35' });
+      // 2. 飄逸披風與長髮後層
+      add(svg, 'path', { d: 'M34,56 Q18,86 14,104 L106,104 Q102,86 86,56 Z', fill: cfg.c2, opacity: '0.92' });
+      if (isF) add(svg, 'path', { d: 'M32,34 Q22,68 20,86 L100,86 Q98,68 88,34 Z', fill: '#5C2D16' });
+      // 3. 英雄戰靴與腿部裝甲
+      add(svg, 'path', { d: 'M44,88 L42,108 L54,108 L55,88 Z', fill: '#1E293B' });
+      add(svg, 'path', { d: 'M65,88 L66,108 L78,108 L76,88 Z', fill: '#1E293B' });
+      // 4. 漸層鎧甲/法袍身軀與金屬護肩
+      add(svg, 'path', { d: 'M38,54 L82,54 L86,90 L34,90 Z', fill: 'url(#armorG_' + cfg.wType + ')', stroke: cfg.trim, 'stroke-width': '2' });
+      add(svg, 'path', { d: 'M60,54 L60,90', stroke: cfg.trim, 'stroke-width': '2' });
+      add(svg, 'ellipse', { cx: '34', cy: '58', rx: '9', ry: '6', fill: cfg.c1, stroke: cfg.trim, 'stroke-width': '2' });
+      add(svg, 'ellipse', { cx: '86', cy: '58', rx: '9', ry: '6', fill: cfg.c1, stroke: cfg.trim, 'stroke-width': '2' });
+      // 5. 精緻日系臉龐、雙眼高光與前髮劉海
+      add(svg, 'circle', { cx: '60', cy: '36', r: '19', fill: '#FDE68A', stroke: '#D97706', 'stroke-width': '1.2' });
+      add(svg, 'ellipse', { cx: '53', cy: '37', rx: '2.6', ry: '3.4', fill: '#0F172A' });
+      add(svg, 'circle', { cx: '52.2', cy: '35.8', r: '1', fill: '#FFFFFF' });
+      add(svg, 'ellipse', { cx: '67', cy: '37', rx: '2.6', ry: '3.4', fill: '#0F172A' });
+      add(svg, 'circle', { cx: '66.2', cy: '35.8', r: '1', fill: '#FFFFFF' });
+      add(svg, 'path', { d: 'M56,45 Q60,48 64,45', stroke: '#B45309', 'stroke-width': '1.8', fill: 'none', 'stroke-linecap': 'round' });
+      add(svg, 'path', isF ? { d: 'M39,34 Q46,14 60,15 Q74,14 81,34 Q72,24 60,27 Q48,24 39,34 Z', fill: '#78350F' } : { d: 'M39,33 Q44,12 60,13 Q76,12 81,33 Q68,21 60,26 Q52,21 39,33 Z', fill: '#1E293B' });
+      // 6. 職業專屬精細矢量武器（右側持握）
+      if (cfg.wType === 'shield') add(svg, 'path', { d: 'M84,52 L108,52 L106,80 Q96,94 84,80 Z', fill: '#2563EB', stroke: '#FACC15', 'stroke-width': '2.5' });
+      else if (cfg.wType === 'staff' || cfg.wType === 'orb') { add(svg, 'line', { x1: '96', y1: '26', x2: '96', y2: '104', stroke: '#D97706', 'stroke-width': '3.5' }); add(svg, 'circle', { cx: '96', cy: '24', r: '8', fill: cfg.aura, stroke: '#FEF08A', 'stroke-width': '2' }); }
+      else if (cfg.wType === 'bow') { add(svg, 'path', { d: 'M88,28 Q114,60 88,92', fill: 'none', stroke: '#D97706', 'stroke-width': '3.5' }); add(svg, 'line', { x1: '88', y1: '28', x2: '88', y2: '92', stroke: '#E2E8F0', 'stroke-width': '1.2' }); }
+      else { add(svg, 'polygon', { points: '96,22 101,72 91,72', fill: '#E2E8F0', stroke: cfg.trim, 'stroke-width': '1.5' }); add(svg, 'rect', { x: '87', y: '72', width: '18', height: '4', rx: '2', fill: '#FACC15' }); add(svg, 'rect', { x: '94', y: '76', width: '4', height: '12', fill: '#78350F' }); }
+
+      return el('div', { style: 'position:relative;width:106px;height:110px;margin:0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.45));' }, svg);
+    }
+
 
     function renderBattleTab() {
       clearTimeout(APP_STATE.autoTimer);
