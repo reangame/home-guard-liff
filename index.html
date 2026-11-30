@@ -194,10 +194,16 @@
     function closeCenterModal() { document.getElementById('centerModal').style.display = 'none'; }
     function applyDashboardSnapshot(snapJson) {
       if (!snapJson || !snapJson.ok) return false;
+      const oldSnap = APP_STATE.data;
+      if (oldSnap && oldSnap.member && snapJson.member && Number(snapJson.member.exp || 0) < Number(oldSnap.member.exp || 0)) {
+        APP_STATE.battleHistory = [];
+        try { localStorage.removeItem('V8_BATTLES_' + APP_STATE.groupId); } catch (e) {}
+      }
       APP_STATE.data = snapJson;
       if (APP_STATE.groupId) { try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(snapJson)); } catch (e) {} }
       document.getElementById('navBar').style.display = 'grid'; renderTopBar(); switchTab(APP_STATE.currentTab); return true;
     }
+
     async function reloadDashboardData() {
       const res = await fetch(GAS_API_URL + '?api=1&groupId=' + encodeURIComponent(APP_STATE.groupId) + '&userId=' + encodeURIComponent(APP_STATE.userId));
       const json = await res.json();
@@ -270,6 +276,8 @@
     function toggleChoreSelect(n) { const idx = APP_STATE.selectedChores.indexOf(n); if (idx === -1) { if (APP_STATE.selectedChores.length >= 10) return showToast('⚠️ 單次最多同時勾選 10 項家事喔！'); APP_STATE.selectedChores.push(n); } else APP_STATE.selectedChores.splice(idx, 1); renderEnergyTab(); }
 
     function renderEnergyTab() {
+      const prevScrollEl = document.querySelector('.energy-scroll');
+      const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
       const chores = APP_STATE.data.chores || [], mem = APP_STATE.data.member, st = mem.status || {}, lv = (mem.levelInfo && mem.levelInfo.level) || 1, job = st.job || '見習守護者';
       const isGraduated = (lv >= 10 && job !== '見習守護者');
       if (!isGraduated && APP_STATE.prefs.combatMode === 'manual') APP_STATE.prefs.combatMode = 'auto';
@@ -327,6 +335,9 @@
 
       const bottomFixed = el('div', { className: 'energy-footer' }, el('button', { className: 'btn btn-teal', style: 'margin-top:0;', onclick: function () { preCheckAndSubmitChores(this); } }, '⚡ 確認注入能量（已選 ' + APP_STATE.selectedChores.length + '/10 項）'));
       setMount('appContainer', el('div', { className: 'energy-shell' }, [topFixed, el('div', { className: 'energy-scroll' }, scrollNodes), bottomFixed]));
+      const newScrollEl = document.querySelector('.energy-scroll');
+      if (newScrollEl && savedScrollTop > 0) newScrollEl.scrollTop = savedScrollTop;
+
     }
 
     function preCheckAndSubmitChores(btnEl) {
@@ -535,8 +546,19 @@ await callLiffPostApi({ action: 'checkin_batch', chores: APP_STATE.selectedChore
 const cur = hist[APP_STATE.expandedReportIdx] || hist.slice(0, 1).shift();
 const lootText = (cur.lootItemsList && cur.lootItemsList.length > 0) ? cur.lootItemsList.map(function (x) { return x.text; }).join('、') : '無實體物品掉落';
 const rNodes = (cur.roundsLog || []).map(function (r) { return el('div', { style: 'font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;' }, 'R' + r.round + '：' + r.atkText + ' ｜ ' + r.defText); });
-setMount('appContainer', [
-el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🗂️ 最近 10 筆戰報切換'), el('div', null, tabs)]),
+      setMount('appContainer', [
+        el('div', { className: 'card' }, [
+          el('div', { className: 'card-title' }, [
+            el('span', null, '🗂️ 最近 10 筆戰報切換'),
+            el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () {
+              APP_STATE.battleHistory = []; APP_STATE.expandedReportIdx = 0;
+              try { localStorage.removeItem('V8_BATTLES_' + APP_STATE.groupId); } catch (e) {}
+              showToast('🗑️ 已清空本機舊戰報紀錄！'); renderBattleTab();
+            } }, '🗑️ 清空舊戰報')
+          ]),
+          el('div', null, tabs)
+        ]),
+ 
 el('div', { className: 'card', style: 'border-color:#0D9488;' }, [
 el('div', { className: 'card-title' }, [el('span', null, cur.killed ? '🏆 怪物討伐大捷' : '💨 怪獸負傷撤退'), el('span', { style: 'color:#0F766E;' }, '+' + cur.mins + ' 分')]),
 el('div', { style: 'font-size:14px;font-weight:800;margin-bottom:6px;' }, '🧺 任務：' + cur.choreName + '（✨ +' + cur.earnedExp + ' EXP）'),
