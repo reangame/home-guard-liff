@@ -71,7 +71,7 @@
 
   <script>
     const LIFF_ID = '2012618458-DAaG1qzK';
-    const GAS_API_URL = ['https:/', '://script.google.com', 'macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec'].join('/');
+    const GAS_API_URL = ['https:/', 'script.google.com', 'macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec'].join('/');
     const NAV_TABS = [
       { id: 'status', icon: '📊', label: '狀態', snap: true }, { id: 'equip', icon: '🛡️', label: '裝備' },
       { id: 'bag', icon: '🎒', label: '背包' }, { id: 'shop', icon: '🏪', label: '商店' },
@@ -205,7 +205,7 @@
       const labels = ['💪 力量 ' + atIdx(vals, 0), '🛡️ 體質 ' + atIdx(vals, 1), '🔮 智力 ' + atIdx(vals, 2), '🍃 敏捷 ' + atIdx(vals, 3), '🍀 幸運 ' + atIdx(vals, 4)];
       const scaleMax = Math.max(20, Math.max.apply(null, vals) + 5);
       const pt = function (i, r) { const ang = (-90 + i * 72) * Math.PI / 180; return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)]; };
-      const idxList =;
+      const idxList = new Array(0, 1, 2, 3, 4);
       [0.33, 0.66, 1.0].forEach(function (lv) {
         const pts = idxList.map(function (i) { return pt(i, maxR * lv).join(','); }).join(' ');
         add(svg, 'polygon', { points: pts, fill: 'none', stroke: '#CBD5E1', 'stroke-width': '1' });
