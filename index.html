@@ -3,205 +3,147 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🏡 家園能量中樞 V8.0</title>
+  <title>🏡 家園能量中樞</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-    body { background: #F1F5F9; color: #0F172A; padding-bottom: 76px; }
-    .pc-banner { display: none; background: #FEF3C7; color: #92400E; font-size: 13px; font-weight: 700; padding: 8px 12px; border-bottom: 1.5px solid #F59E0B; line-height: 1.4; }
-    .top-bar { background: linear-gradient(135deg, #1E293B 0%, #0F766E 100%); color: #FFFFFF; padding: 11px 14px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18); }
-    .top-row-1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .home-title { font-size: 17px; font-weight: 800; color: #FDE68A; }
-    .home-lv-badge { background: rgba(255, 255, 255, 0.18); color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .top-row-2 { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #E2E8F0; }
-    .job-pill { background: #4F46E5; color: #FFFFFF; padding: 2px 7px; border-radius: 6px; font-size: 11px; }
-    .status-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 10px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; }
-    .stat-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; padding: 5px 4px; text-align: center; }
-    .stat-label { font-size: 11px; color: #64748B; font-weight: 700; }
-    .stat-val { font-size: 13px; font-weight: 800; margin-top: 1px; }
+    body { background: #F1F5F9; color: #0F172A; padding-bottom: 72px; }
+    .pc-banner { display: none; background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 700; padding: 6px 10px; border-bottom: 1.5px solid #F59E0B; }
     .container { padding: 10px; max-width: 600px; margin: 0 auto; }
-    .card { background: #FFFFFF; border-radius: 13px; padding: 12px; margin-bottom: 10px; border: 1px solid #E2E8F0; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05); }
+    .card { background: #FFFFFF; border-radius: 14px; padding: 12px; margin-bottom: 10px; border: 1px solid #E2E8F0; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05); }
     .card-title { font-size: 15px; font-weight: 800; color: #0F172A; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .btn { display: block; width: 100%; border: none; border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer; text-align: center; margin-top: 7px; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn { display: block; width: 100%; border: none; border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer; text-align: center; margin-top: 7px; }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
     .btn-teal { background: #0D9488; } .btn-indigo { background: #4F46E5; } .btn-amber { background: #D97706; }
     .btn-green { background: #059669; } .btn-red { background: #DC2626; } .btn-slate { background: #475569; }
     .btn-sm { padding: 6px 9px; font-size: 12px; margin-top: 0; width: auto; display: inline-block; }
-    .energy-shell { display: flex; flex-direction: column; height: calc(100vh - 172px); }
-    .energy-scroll { flex: 1; overflow-y: auto; padding: 2px 0 8px 0; -webkit-overflow-scrolling: touch; }
-    .energy-footer { padding-top: 6px; background: #F1F5F9; border-top: 1px solid #CBD5E1; }
-    .chore-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; border: 1.5px solid #E2E8F0; border-radius: 10px; margin-bottom: 7px; background: #F8FAFC; cursor: pointer; }
-    .chore-row.selected { border-color: #0D9488; background: #F0FDFA; }
-    .chore-row.done { opacity: 0.55; background: #F1F5F9; cursor: default; }
+    .hero-grad-card { background: linear-gradient(135deg, #1E293B 0%, #0F766E 100%); color: #FFFFFF; border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    .rpg-bar-wrap { position: relative; height: 22px; background: rgba(15, 23, 42, 0.55); border-radius: 999px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.28); margin-bottom: 7px; }
+    .rpg-bar-fill { height: 100%; transition: width 0.35s ease; }
+    .bar-hp { background: linear-gradient(90deg, #EF4444, #B91C1C); }
+    .bar-mp { background: linear-gradient(90deg, #3B82F6, #1D4ED8); }
+    .bar-st { background: linear-gradient(90deg, #FACC15, #D97706); }
+    .rpg-bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+    .equip-stage { display: grid; grid-template-columns: 74px 1fr 74px; gap: 6px; align-items: center; }
+    .eq-col { display: flex; flex-direction: column; gap: 6px; }
+    .eq-slot { height: 50px; border: 1.5px dashed #94A3B8; border-radius: 10px; background: #F8FAFC; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #64748B; text-align: center; padding: 2px; cursor: pointer; }
+    .eq-slot.filled { border-style: solid; border-color: #0D9488; background: #F0FDFA; color: #0F766E; }
     .bag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .bag-cell { height: 104px; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; border: 1.5px solid #CBD5E1; background: #F8FAFC; }
+    .bag-cell { height: 98px; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; border: 1.5px solid #CBD5E1; background: #F8FAFC; }
     .bag-cell.tier-white { background: #475569; border-color: #334155; color: #FFFFFF; }
     .bag-cell.tier-green { background: #ECFDF5; border-color: #059669; color: #059669; }
     .bag-cell.tier-blue { background: #EFF6FF; border-color: #0284C7; color: #0284C7; }
     .bag-cell.tier-purple { background: #F5F3FF; border-color: #7C3AED; color: #7C3AED; }
     .bag-cell.tier-gold { background: #FFFBEB; border-color: #D97706; color: #D97706; }
-    .icon-box { height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .vial-cork { width: 10px; height: 5px; background: #92400E; border-radius: 2px; }
-    .vial-rim { width: 14px; height: 2px; background: #94A3B8; }
-    .vial-tube { width: 12px; height: 24px; background: #FFFFFF; border: 1.5px solid #94A3B8; border-radius: 0 0 6px 6px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
-    .vial-liq-red { width: 100%; height: 18px; background: #DC2626; } .vial-liq-blue { width: 100%; height: 18px; background: #2563EB; }
-    .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; border-top: 1px solid #CBD5E1; display: grid; grid-template-columns: repeat(7, 1fr); z-index: 30; padding: 4px 0; }
-    .nav-item { border: none; background: none; padding: 4px 2px; font-size: 11px; font-weight: 700; color: #64748B; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .energy-shell { display: flex; flex-direction: column; height: calc(100vh - 86px); }
+    .energy-scroll { flex: 1; overflow-y: auto; padding-top: 6px; -webkit-overflow-scrolling: touch; }
+    .chore-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; border: 1.5px solid #E2E8F0; border-radius: 10px; margin-bottom: 7px; background: #F8FAFC; cursor: pointer; }
+    .chore-row.selected { border-color: #0D9488; background: #F0FDFA; }
+    .chore-row.done { opacity: 0.52; background: #F1F5F9; cursor: default; }
+    .rep-grid-2x5 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .rep-mini-btn { border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 8px; padding: 6px 7px; font-size: 12px; font-weight: 800; color: #334155; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .rep-mini-btn.active { background: #0D9488; border-color: #0F766E; color: #FFFFFF; }
+    .feed-hscroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+    .feed-card { min-width: 245px; max-width: 245px; flex-shrink: 0; scroll-snap-align: start; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 10px; background: #F8FAFC; }
+    .nav-dock { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; border-top: 1.5px solid #CBD5E1; z-index: 30; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 0 5px 0; }
+    .nav-dock::-webkit-scrollbar { display: none; }
+    .nav-item { position: relative; flex: 0 0 calc(100% / 7); border: none; background: none; padding: 3px 1px; font-size: 11px; font-weight: 800; color: #64748B; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .nav-item.snap-page { scroll-snap-align: start; }
     .nav-item.active { color: #0D9488; }
     .nav-icon { font-size: 17px; margin-bottom: 2px; }
+    .new-badge { position: absolute; top: -4px; right: 4px; background: #EF4444; color: #FFFFFF; font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 999px; }
     .form-input, .form-select { width: 100%; padding: 9px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 14px; margin-top: 5px; margin-bottom: 8px; background: #FFFFFF; }
-    .center-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.92); color: #FFFFFF; padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 800; z-index: 95; max-width: 86%; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.3); display: none; }
+    .center-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.92); color: #FFFFFF; padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 800; z-index: 95; max-width: 86%; text-align: center; display: none; }
     .modal-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 80; display: none; align-items: center; justify-content: center; padding: 14px; }
-    .modal-card { background: #FFFFFF; border-radius: 16px; padding: 16px; width: 100%; max-width: 400px; box-shadow: 0 12px 32px rgba(0,0,0,0.32); }
-    .battle-zero-scroll { display: flex; flex-direction: column; justify-content: space-between; height: calc(100vh - 172px); background: radial-gradient(circle at 50% 35%, #312E81 0%, #1E293B 58%, #0F172A 100%); border-radius: 16px; padding: 12px; color: #FFFFFF; position: relative; overflow: hidden; box-shadow: 0 6px 20px rgba(15,23,42,0.28); }
+    .modal-card { background: #FFFFFF; border-radius: 16px; padding: 16px; width: 100%; max-width: 400px; }
+    .battle-zero-scroll { display: flex; flex-direction: column; justify-content: space-between; height: calc(100vh - 86px); background: radial-gradient(circle at 50% 35%, #312E81 0%, #1E293B 58%, #0F172A 100%); border-radius: 16px; padding: 12px; color: #FFFFFF; position: relative; overflow: hidden; }
     .arena-field { position: relative; flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
-    .fighter-unit { position: relative; width: 42%; text-align: center; transition: transform 0.25s ease; z-index: 2; }
-    @keyframes heroLunge { 0% { transform: translateX(0) scale(1); } 45% { transform: translateX(62px) scale(1.12); } 100% { transform: translateX(0) scale(1); } }
-    @keyframes monLunge { 0% { transform: translateX(0) scale(1); } 45% { transform: translateX(-62px) scale(1.12); } 100% { transform: translateX(0) scale(1); } }
-    @keyframes hitFlash { 0%,100% { filter: brightness(1); transform: translateX(0); } 30% { filter: brightness(2.2); transform: translateX(9px); } 65% { transform: translateX(-7px); } }
-    @keyframes floatDmgPop { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); } 25% { opacity: 1; transform: translate(-50%, -14px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); } }
-    @keyframes pouchPulse { 0%,100% { transform: scale(1); filter: drop-shadow(0 0 8px #FACC15); } 50% { transform: scale(1.12); filter: drop-shadow(0 0 18px #FDE047); } }
-    @keyframes handReach { 0% { transform: translateY(-28px); opacity: 0.3; } 55% { transform: translateY(10px); opacity: 1; } 100% { transform: translateY(-12px); opacity: 1; } }
-    .anim-hero-atk { animation: heroLunge 0.55s ease-out; }
-    .anim-mon-atk { animation: monLunge 0.55s ease-out; }
-    .anim-hit { animation: hitFlash 0.45s ease; }
-    .float-dmg { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 900; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; animation: floatDmgPop 0.95s ease-out forwards; white-space: nowrap; z-index: 10; }
-    .pouch-glow { cursor: pointer; animation: pouchPulse 1.2s infinite ease-in-out; display: inline-block; }
-    .hand-reach { animation: handReach 0.9s ease-out forwards; }
+    .fighter-unit { position: relative; width: 42%; text-align: center; z-index: 2; }
+    .float-dmg { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 900; text-shadow: 0 2px 6px rgba(0,0,0,0.85); pointer-events: none; white-space: nowrap; z-index: 10; }
+    .pouch-glow { cursor: pointer; display: inline-block; }
   </style>
 </head>
 <body>
-  <div id="pcBanner" class="pc-banner">💻 電腦瀏覽器模式：可正常檢視戰情、使用道具、購買商店與管理設定；若需發送群組戰報請改用手機 LINE 開啟。</div>
-  <div id="topBar" class="top-bar"></div>
-  <div id="statusStrip" class="status-strip"></div>
+  <div id="pcBanner" class="pc-banner">💻 電腦瀏覽器模式：可正常檢視戰情、使用道具、購買商店與管理設定。</div>
   <div id="centerToast" class="center-toast"></div>
   <div id="centerModal" class="modal-mask"><div id="modalContent" class="modal-card"></div></div>
   <div id="appContainer" class="container"><div style="text-align:center;padding:40px 16px;font-size:16px;font-weight:700;color:#475569;">⏳ 正在連線家園能量中樞，請稍候...</div></div>
-  <nav id="navBar" class="nav-bar" style="display:none;">
-    <button class="nav-item" data-tab="energy" onclick="switchTab('energy')"><span class="nav-icon">⚡</span>能量</button>
-    <button class="nav-item" data-tab="battle" onclick="switchTab('battle')"><span class="nav-icon">⚔️</span>戰報</button>
-    <button class="nav-item" data-tab="bag" onclick="switchTab('bag')"><span class="nav-icon">🎒</span>背包</button>
-    <button class="nav-item" data-tab="backdate" onclick="switchTab('backdate')"><span class="nav-icon">📝</span>補登</button>
-    <button class="nav-item" data-tab="audit" onclick="switchTab('audit')"><span class="nav-icon">🔍</span>見證</button>
-    <button class="nav-item" data-tab="add_chore" onclick="switchTab('add_chore')"><span class="nav-icon">➕</span>新增</button>
-    <button class="nav-item" data-tab="admin" onclick="switchTab('admin')"><span class="nav-icon">⚙️</span>設定</button>
-    </nav>
-  
+  <nav id="navBar" class="nav-dock" style="display:none;"></nav>
+
   <script>
     const LIFF_ID = '2012618458-DAaG1qzK';
-    const GAS_API_URL = ['https:/', 'script.google.com', 'macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec'].join('/');
+    const GAS_API_URL = ['https:/', '://script.google.com', 'macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec'].join('/');
+    const NAV_TABS = [
+      { id: 'status', icon: '📊', label: '狀態', snap: true }, { id: 'equip', icon: '🛡️', label: '裝備' },
+      { id: 'bag', icon: '🎒', label: '背包' }, { id: 'shop', icon: '🏪', label: '商店' },
+      { id: 'battle', icon: '⚔️', label: '戰報' }, { id: 'members', icon: '👥', label: '成員' },
+      { id: 'likes', icon: '👏', label: '點讚' }, { id: 'energy', icon: '⚡', label: '能量', snap: true },
+      { id: 'backdate', icon: '📝', label: '補登' }, { id: 'audit', icon: '🔍', label: '見證' },
+      { id: 'add_chore', icon: '➕', label: '新增' }, { id: 'admin', icon: '⚙️', label: '設定' }
+    ];
+    const EQUIP_SLOTS_LEFT = ['頭盔', '左耳環', '項鍊', '盔甲', '手套', '主手武器', '靴子'];
+    const EQUIP_SLOTS_RIGHT = ['斗篷', '右耳環', '飾品徽章', '左手戒', '右手戒', '副手盾牌', '內衣'];
+
     const APP_STATE = {
-      groupId: '', userId: '', currentTab: 'energy', isInClient: false, data: null,
-      selectedChores: [], sosTargetUid: '', statDraft: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 },
+      groupId: '', userId: '', userPic: '', currentTab: 'status', isInClient: false, data: null,
+      selectedChores: [], statDraft: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 },
       prefs: { combatMode: localStorage.getItem('V8_PREF_MODE') || 'auto', useAura: localStorage.getItem('V8_PREF_AURA') === '1', activeSkill: localStorage.getItem('V8_PREF_SKILL') || 'none' },
-      battleHistory: [], activeBatchBattles: null, battleStepIdx: 0, battleRoundIdx: 0, autoTimer: null, pouchOpened: false, expandedReportIdx: 0,
-      manualSim: null
+      battleHistory: [], activeBatchBattles: null, battleStepIdx: 0, battleRoundIdx: 0, autoTimer: null, pouchOpened: false, expandedReportIdx: 0, manualSim: null
     };
 
     function el(tag, attrs, children) {
       const node = document.createElement(tag);
-      if (attrs) {
-        Object.keys(attrs).forEach(function (k) {
-          if (k === 'className') node.className = attrs[k];
-          else if (k === 'style') node.style.cssText = attrs[k];
-          else if (k.indexOf('on') === 0) node[k] = attrs[k];
-          else if (k === 'checked' || k === 'disabled' || k === 'selected') node[k] = Boolean(attrs[k]);
-          else node.setAttribute(k, attrs[k]);
-        });
-      }
-      (Array.isArray(children) ? children : [children]).forEach(function (ch) {
-        if (ch === null || ch === undefined || ch === false) return;
-        node.appendChild(typeof ch === 'object' ? ch : document.createTextNode(String(ch)));
+      if (attrs) Object.keys(attrs).forEach(function (k) {
+        if (k === 'className') node.className = attrs[k];
+        else if (k === 'style') node.style.cssText = attrs[k];
+        else if (k.indexOf('on') === 0) node[k] = attrs[k];
+        else if (k === 'checked' || k === 'disabled' || k === 'selected') node[k] = Boolean(attrs[k]);
+        else node.setAttribute(k, attrs[k]);
       });
+      (Array.isArray(children) ? children : [children]).forEach(function (ch) { if (ch !== null && ch !== undefined && ch !== false) node.appendChild(typeof ch === 'object' ? ch : document.createTextNode(String(ch))); });
       return node;
     }
-
-    function setMount(targetId, nodes) {
-      const box = document.getElementById(targetId);
-      if (!box) return;
-      box.innerHTML = '';
-      (Array.isArray(nodes) ? nodes : [nodes]).forEach(function (n) { if (n) box.appendChild(n); });
-    }
-
-    function getLockedGender() {
-      const av = (APP_STATE.data && APP_STATE.data.member && APP_STATE.data.member.inventory && APP_STATE.data.member.inventory.avatar) || {};
-      return av.gender || '';
-    }
-
-    function checkAndPromptGenderLock() {
-      if (getLockedGender()) return;
-      let picked = 'M';
-      const boxM = el('div', { style: 'flex:1;padding:10px;border:2px solid #4F46E5;border-radius:12px;text-align:center;background:#EEF2FF;cursor:pointer;' }, [buildHeroAvatarSvg('見習守護者', 'M'), el('div', { style: 'font-weight:800;margin-top:4px;' }, '🚹 勇者男')]);
-      const boxF = el('div', { style: 'flex:1;padding:10px;border:2px solid #CBD5E1;border-radius:12px;text-align:center;background:#F8FAFC;cursor:pointer;' }, [buildHeroAvatarSvg('見習守護者', 'F'), el('div', { style: 'font-weight:800;margin-top:4px;' }, '🚺 勇者女')]);
-      boxM.onclick = function () { picked = 'M'; boxM.style.borderColor = '#4F46E5'; boxM.style.background = '#EEF2FF'; boxF.style.borderColor = '#CBD5E1'; boxF.style.background = '#F8FAFC'; };
-      boxF.onclick = function () { picked = 'F'; boxF.style.borderColor = '#D97706'; boxF.style.background = '#FFFBEB'; boxM.style.borderColor = '#CBD5E1'; boxM.style.background = '#F8FAFC'; };
-      openCenterModal([
-        el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:6px;text-align:center;' }, '🌟 選擇守護者性別・再次確認'),
-        el('div', { style: 'font-size:13px;color:#475569;margin-bottom:10px;text-align:center;' }, '確認後角色形象將永久鎖定，隨轉職進階換裝！'),
-        el('div', { style: 'display:flex;gap:10px;margin-bottom:12px;' }, [boxM, boxF]),
-        el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'set_avatar_gender', gender: picked }); } }, '✅ 再次確認・鎖定角色形象')
-      ]);
-    }
-
-    async function initLiffApp() {
-      const ensureLiffSdkLoaded = function () {
-        return new Promise(function (resolve, reject) {
-          if (typeof window.liff !== 'undefined') return resolve();
-          const s = document.createElement('script');
-          s.src = ['https:/', 'static.line-scdn.net', 'liff/edge/2/sdk.js'].join('/');
-          s.charset = 'utf-8';
-          s.onload = function () { typeof window.liff !== 'undefined' ? resolve() : reject(new Error('LIFF SDK 載入失敗')); };
-          s.onerror = function () { reject(new Error('無法連線 LINE SDK')); };
-          document.head.appendChild(s);
-        });
-      };
-      const withTimeout = function (p, ms, msg) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(msg)); }, ms); })]); };
-      const urlParams = new URLSearchParams(window.location.search);
-      let gid = urlParams.get('gid') || localStorage.getItem('V8_LIFF_GID') || '';
-      let tab = urlParams.get('tab') || localStorage.getItem('V8_LIFF_TAB') || 'energy';
-      APP_STATE.sosTargetUid = urlParams.get('sosUid') || '';
-      if (gid) localStorage.setItem('V8_LIFF_GID', gid);
-      if (tab) localStorage.setItem('V8_LIFF_TAB', tab);
-      APP_STATE.groupId = gid; APP_STATE.currentTab = tab;
-
-      if (gid) {
-        try {
-          APP_STATE.battleHistory = JSON.parse(localStorage.getItem('V8_BATTLES_' + gid) || '[]');
-          const snap = JSON.parse(localStorage.getItem('V8_LIFF_SNAP_' + gid) || 'null');
-          if (snap && snap.ok) { APP_STATE.data = snap; document.getElementById('navBar').style.display = 'grid'; renderTopBar(); switchTab(tab); }
-        } catch (e) {}
-      }
-
-      try {
-        await withTimeout(ensureLiffSdkLoaded(), 10000, '載入 LINE SDK 逾時');
-        await withTimeout(liff.init({ liffId: LIFF_ID }), 10000, 'LIFF 初始化逾時');
-        if (!liff.isLoggedIn()) { liff.login({ redirectUri: window.location.href }); return; }
-        localStorage.removeItem('V8_LIFF_GID'); localStorage.removeItem('V8_LIFF_TAB');
-        APP_STATE.isInClient = liff.isInClient();
-        if (!APP_STATE.isInClient) document.getElementById('pcBanner').style.display = 'block';
-        const profile = await withTimeout(liff.getProfile(), 8000, '取得 LINE 使用者資料逾時');
-        APP_STATE.userId = profile.userId;
-        if (!APP_STATE.groupId) { setMount('appContainer', el('div', { className: 'card' }, '⚠️ 缺少群組識別參數，請回到 LINE 群組輸入「選單」並點擊按鈕開啟喔！')); return; }
-        await withTimeout(reloadDashboardData(), 15000, '讀取家園資料庫逾時，請按重新整理');
-        checkAndPromptGenderLock();
-        if (APP_STATE.sosTargetUid) openBatchPotionModal('feed', APP_STATE.sosTargetUid);
-      } catch (err) {
-        if (!APP_STATE.data) setMount('appContainer', el('div', { className: 'card', style: 'border-color:#DC2626;background:#FEF2F2;color:#991B1B;' }, [el('strong', null, '⚠️ 連線診斷：' + err.message), el('button', { className: 'btn btn-red', onclick: function () { location.reload(); } }, '🔄 重新整理連線')]));
-      }
-    }
-
-    function showToast(msg) { const t = document.getElementById('centerToast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._timer); t._timer = setTimeout(function () { t.style.display = 'none'; }, 1800); }
-    function openCenterModal(nodes) { setMount('modalContent', nodes); document.getElementById('centerModal').style.display = 'flex'; }
+    function atIdx(arr, i) { return Array.isArray(arr) ? arr.slice(i, i + 1).shift() : undefined; }
+    function setMount(id, nodes) { const b = document.getElementById(id); if (!b) return; b.innerHTML = ''; (Array.isArray(nodes) ? nodes : [nodes]).forEach(function (n) { if (n) b.appendChild(n); }); }
+    function showToast(m) { const t = document.getElementById('centerToast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(function () { t.style.display = 'none'; }, 1800); }
+    function openCenterModal(n) { setMount('modalContent', n); document.getElementById('centerModal').style.display = 'flex'; }
     function closeCenterModal() { document.getElementById('centerModal').style.display = 'none'; }
-    function applyDashboardSnapshot(snapJson) {
-      if (!snapJson || !snapJson.ok) return false;
-      const oldSnap = APP_STATE.data;
-      if (oldSnap && oldSnap.member && snapJson.member && Number(snapJson.member.exp || 0) < Number(oldSnap.member.exp || 0)) {
-        APP_STATE.battleHistory = [];
-        try { localStorage.removeItem('V8_BATTLES_' + APP_STATE.groupId); } catch (e) {}
+    function getLockedGender() { return ((APP_STATE.data && APP_STATE.data.member && APP_STATE.data.member.inventory && APP_STATE.data.member.inventory.avatar) || {}).gender || ''; }
+    function preloadMonsterImages() { for (let i = 0; i < 20; i++) { const im = new Image(); im.src = ['https:/', 'robohash.org', 'V8_GUARDIAN_MON_' + i + '?set=set2&size=240x240'].join('/'); } }
+
+    function getSeenMs(tabId) { return Number(localStorage.getItem('V8_SEEN_' + APP_STATE.groupId + '_' + tabId) || 0); }
+    function markTabSeen(tabId) { localStorage.setItem('V8_SEEN_' + APP_STATE.groupId + '_' + tabId, String(Date.now())); }
+    function checkTabHasNew(tabId) {
+      if (!APP_STATE.data || APP_STATE.currentTab === tabId) return false;
+      const seen = getSeenMs(tabId), uid = APP_STATE.userId;
+      if (tabId === 'likes') return (APP_STATE.data.feedCards || []).some(function (fc) { return fc.userId !== uid && Number(fc.ts || 0) > seen; });
+      if (tabId === 'members') return (APP_STATE.data.members || []).some(function (m) { return m.userId !== uid && Number(m.sosMs || 0) > seen; });
+      if (tabId === 'audit') {
+        const canW = (['設計者', '管理者', '有權限'].indexOf(APP_STATE.data.member.role || '') !== -1);
+        return canW && (APP_STATE.data.audits || []).some(function (a) { return a.applicant !== APP_STATE.data.member.name && Number(a.createdMs || 1) > seen; });
       }
-      APP_STATE.data = snapJson;
-      if (APP_STATE.groupId) { try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(snapJson)); } catch (e) {} }
-      document.getElementById('navBar').style.display = 'grid'; renderTopBar(); switchTab(APP_STATE.currentTab); return true;
+      if (tabId === 'admin') return Number((APP_STATE.data.family.battle_state && APP_STATE.data.family.battle_state.settings_updated_ms) || 0) > seen;
+      return false;
+    }
+
+    function renderNavDock() {
+      const dock = document.getElementById('navBar');
+      dock.style.display = 'flex';
+      setMount('navBar', NAV_TABS.map(function (t) {
+        const isAct = (APP_STATE.currentTab === t.id), hasNew = checkTabHasNew(t.id);
+        return el('button', { className: 'nav-item' + (t.snap ? ' snap-page' : '') + (isAct ? ' active' : ''), onclick: function () { switchTab(t.id); } }, [
+          hasNew ? el('span', { className: 'new-badge' }, 'New') : null,
+          el('span', { className: 'nav-icon' }, t.icon), t.label
+        ]);
+      }));
+    }
+
+    function applyDashboardSnapshot(snap) {
+      if (!snap || !snap.ok) return false;
+      APP_STATE.data = snap;
+      document.title = '🏡 ' + (snap.family.familyName || '家園能量中樞');
+      try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(snap)); } catch (e) {}
+      switchTab(APP_STATE.currentTab);
+      return true;
     }
 
     async function reloadDashboardData() {
@@ -211,24 +153,6 @@
       applyDashboardSnapshot(json);
     }
 
-    function renderTopBar() {
-      const fam = APP_STATE.data.family, mem = APP_STATE.data.member, st = mem.status || {}, lvInfo = mem.levelInfo || { level: 1, title: 'Lv.1 🌱 初階家園見習生' };
-      const curHp = Math.floor(st.hp !== undefined ? st.hp : 100), maxHp = Math.floor(st.max_hp || 100);
-      const curMp = Math.floor(st.mp !== undefined ? st.mp : 100), maxMp = Math.floor(st.max_mp || 100);
-      const curSt = Math.floor(st.stamina !== undefined ? st.stamina : 100), maxSt = Math.floor(st.max_stamina || 100);
-      setMount('topBar', [
-        el('div', { className: 'top-row-1' }, [el('div', { className: 'home-title' }, '🏡 ' + fam.familyName), el('div', { className: 'home-lv-badge' }, '🏰 家園 Lv.' + ((fam.battle_state && fam.battle_state.home_lv) || 1))]),
-        el('div', { className: 'top-row-2' }, [el('span', null, '👤 ' + mem.name), el('span', null, '｜' + lvInfo.title), el('span', { className: 'job-pill' }, st.job || '見習守護者')])
-      ]);
-      const makeStat = function (lbl, val, col) { return el('div', { className: 'stat-box' }, [el('div', { className: 'stat-label' }, lbl), el('div', { className: 'stat-val', style: 'color:' + col + ';' }, val)]); };
-      setMount('statusStrip', [
-        makeStat('❤️ 生命', curHp + '/' + maxHp, curHp <= maxHp * 0.3 ? '#DC2626' : '#059669'),
-        makeStat('💙 魔力', curMp + '/' + maxMp, '#1D4ED8'),
-        makeStat('⚡ 精力', curSt + '/' + maxSt, curSt >= 70 ? '#059669' : (curSt > 0 ? '#D97706' : '#DC2626')),
-        makeStat('🪙 金幣', String(Number(st.coins || 0)), Number(st.coins || 0) < 0 ? '#DC2626' : '#B45309')
-      ]);
-    }    
-
     async function callLiffPostApi(payloadObj, btnEl) {
       if (btnEl) btnEl.disabled = true; showToast('⏳ 處理中...');
       try {
@@ -237,18 +161,12 @@
         if (!json.ok) {
           if (json.needExhaustedConfirm || json.needAnytimeConfirm) {
             const retryObj = Object.assign({}, payloadObj, json.needExhaustedConfirm ? { forceExhausted: true } : { forceAnytimePure: true });
-            openCenterModal([
-              el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 狀態提醒・再次確認'),
-              el('div', { style: 'font-size:14px;color:#1E293B;line-height:1.5;white-space:pre-line;margin-bottom:14px;' }, json.msg),
-              el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi(retryObj); } }, '✅ 再次確認・繼續執行'),
-              el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')
-            ]);
+            openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 狀態提醒・再次確認'), el('div', { style: 'font-size:14px;line-height:1.5;white-space:pre-line;margin-bottom:14px;' }, json.msg), el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi(retryObj); } }, '✅ 再次確認・繼續執行'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')]);
             return json;
           }
           showToast('⚠️ ' + (json.msg || '操作未完成')); return json;
         }
         showToast(json.msg || '✅ 操作成功！');
-        if (json.announceText && APP_STATE.isInClient) { try { await liff.sendMessages([{ type: 'text', text: json.announceText }]); } catch (e) {} }
         if (Array.isArray(json.battlesList) && json.battlesList.length > 0) {
           APP_STATE.selectedChores = []; APP_STATE.battleHistory = json.battlesList.concat(APP_STATE.battleHistory).slice(0, 10);
           try { localStorage.setItem('V8_BATTLES_' + APP_STATE.groupId, JSON.stringify(APP_STATE.battleHistory)); } catch (e) {}
@@ -259,17 +177,344 @@
       } catch (err) { showToast('⚠️ 連線異常：' + err.message); return { ok: false }; } finally { if (btnEl) btnEl.disabled = false; }
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabId) {
       clearTimeout(APP_STATE.autoTimer);
-      APP_STATE.currentTab = tabName;
-      document.querySelectorAll('.nav-item').forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName); });
-      if (tabName === 'energy') renderEnergyTab();
-      else if (tabName === 'battle') renderBattleTab();
-      else if (tabName === 'bag') renderBagAndCharacterTab();
-      else if (tabName === 'backdate') renderBackdateTab();
-      else if (tabName === 'audit') renderAuditTab();
-      else if (tabName === 'add_chore') renderAddChoreTab();
-      else if (tabName === 'admin') renderAdminTab();
+      APP_STATE.currentTab = tabId;
+      if (['likes', 'members', 'audit', 'admin'].indexOf(tabId) !== -1) markTabSeen(tabId);
+      renderNavDock();
+      if (tabId === 'status') renderStatusTab();
+      else if (tabId === 'equip') renderEquipTab();
+      else if (tabId === 'bag') renderBagTab();
+      else if (tabId === 'shop') renderShopTab();
+      else if (tabId === 'battle') renderBattleTab();
+      else if (tabId === 'members') renderMembersTab();
+      else if (tabId === 'likes') renderLikesTab();
+      else if (tabId === 'energy') renderEnergyTab();
+      else if (tabId === 'backdate') renderBackdateTab();
+      else if (tabId === 'audit') renderAuditTab();
+      else if (tabId === 'add_chore') renderAddChoreTab();
+      else if (tabId === 'admin') renderAdminTab();
+    }
+
+    function buildPentagonRadarSvg(stats) {
+      const ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 260 225'); svg.setAttribute('width', '240'); svg.setAttribute('height', '208');
+      const add = function (p, t, a) { const n = document.createElementNS(ns, t); Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); }); p.appendChild(n); return n; };
+      const cx = 130, cy = 114, maxR = 72, vals = [stats.str || 5, stats.vit || 5, stats.int || 5, stats.agi || 5, stats.luk || 5];
+      const labels = ['💪 力量 ' + atIdx(vals, 0), '🛡️ 體質 ' + atIdx(vals, 1), '🔮 智力 ' + atIdx(vals, 2), '🍃 敏捷 ' + atIdx(vals, 3), '🍀 幸運 ' + atIdx(vals, 4)];
+      const scaleMax = Math.max(20, Math.max.apply(null, vals) + 5);
+      const pt = function (i, r) { const ang = (-90 + i * 72) * Math.PI / 180; return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)]; };
+      const idxList =;
+      [0.33, 0.66, 1.0].forEach(function (lv) {
+        const pts = idxList.map(function (i) { return pt(i, maxR * lv).join(','); }).join(' ');
+        add(svg, 'polygon', { points: pts, fill: 'none', stroke: '#CBD5E1', 'stroke-width': '1' });
+      });
+      idxList.forEach(function (i) {
+        const end = pt(i, maxR); add(svg, 'line', { x1: cx, y1: cy, x2: atIdx(end, 0), y2: atIdx(end, 1), stroke: '#E2E8F0', 'stroke-width': '1' });
+        const lp = pt(i, maxR + 22);
+        const tx = add(svg, 'text', { x: atIdx(lp, 0), y: atIdx(lp, 1) + 4, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '800', fill: '#1E293B' });
+        tx.textContent = atIdx(labels, i);
+      });
+      const dataPts = vals.map(function (v, i) { return pt(i, Math.max(12, (v / scaleMax) * maxR)); });
+      add(svg, 'polygon', { points: dataPts.map(function (p) { return p.join(','); }).join(' '), fill: 'rgba(13, 148, 136, 0.35)', stroke: '#0D9488', 'stroke-width': '2.5' });
+      dataPts.forEach(function (p) { add(svg, 'circle', { cx: atIdx(p, 0), cy: atIdx(p, 1), r: '4', fill: '#0F766E' }); });
+      return el('div', { style: 'display:flex;justify-content:center;' }, svg);
+    }
+
+    function renderStatusTab() {
+      const fam = APP_STATE.data.family, mem = APP_STATE.data.member, st = mem.status || {}, lvInfo = mem.levelInfo || { level: 1, title: 'Lv.1' };
+      const curHp = Math.floor(st.hp !== undefined ? st.hp : 100), maxHp = Math.floor(st.max_hp || 100);
+      const curMp = Math.floor(st.mp !== undefined ? st.mp : 100), maxMp = Math.floor(st.max_mp || 100);
+      const curSt = Math.floor(st.stamina !== undefined ? st.stamina : 100), maxSt = Math.floor(st.max_stamina || 100);
+      const makeBar = function (cls, lbl, cur, max) {
+        const pct = Math.min(100, Math.max(0, Math.round((cur / Math.max(1, max)) * 100)));
+        return el('div', { className: 'rpg-bar-wrap' }, [el('div', { className: 'rpg-bar-fill ' + cls, style: 'width:' + pct + '%;' }), el('div', { className: 'rpg-bar-text' }, lbl + ' ' + cur + ' / ' + max)]);
+      };
+      const avatarNode = APP_STATE.userPic
+        ? el('img', { src: APP_STATE.userPic, style: 'width:50px;height:50px;border-radius:50%;border:2px solid #FDE68A;object-fit:cover;' })
+        : el('div', { style: 'width:50px;height:50px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid #FDE68A;' }, '🛡️');
+      const stats = st.stats || { str: 5, vit: 5, int: 5, agi: 5, luk: 5 }, availPts = st.stat_pts || 0, draftUsed = Object.values(APP_STATE.statDraft).reduce(function (a, b) { return a + b; }, 0);
+      const allocRows = (lvInfo.level >= 10 && availPts > 0) ? ['str', 'vit', 'int', 'agi', 'luk'].map(function (k) {
+        const mapN = { str: '💪 力量', vit: '🛡️ 體質', int: '🔮 智力', agi: '🍃 敏捷', luk: '🍀 幸運' };
+        return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:4px 0;' }, [
+          el('span', { style: 'font-weight:800;font-size:13px;' }, mapN[k] + '：' + ((stats[k] || 5) + (APP_STATE.statDraft[k] || 0))),
+          el('div', { style: 'display:flex;gap:6px;' }, [
+            el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { if (APP_STATE.statDraft[k] > 0) { APP_STATE.statDraft[k]--; renderStatusTab(); } } }, '－'),
+            el('button', { type: 'button', className: 'btn btn-sm btn-teal', onclick: function () { if (draftUsed < availPts) { APP_STATE.statDraft[k]++; renderStatusTab(); } } }, '＋')
+          ])
+        ]);
+      }).concat([el('button', { className: 'btn btn-indigo', disabled: draftUsed <= 0, onclick: function () {
+        const snapD = Object.assign({}, APP_STATE.statDraft);
+        openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 屬性配點・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '確認後永久不可逆寫入角色五維！'), el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'allocate_stat_pts', addStats: snapD }).then(function () { APP_STATE.statDraft = { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }; }); } }, '✅ 再次確認'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+      } }, '✨ 確認分配點數（剩 ' + (availPts - draftUsed) + ' 點）')]) : [];
+
+      setMount('appContainer', [
+        el('div', { className: 'hero-grad-card' }, [
+          el('div', { style: 'display:flex;align-items:center;gap:12px;margin-bottom:10px;' }, [
+            avatarNode,
+            el('div', { style: 'flex:1;' }, [
+              el('div', { style: 'font-size:18px;font-weight:900;color:#FDE68A;' }, mem.name),
+              el('div', { style: 'display:flex;align-items:center;gap:6px;margin-top:4px;' }, [
+                el('span', { style: 'background:#7C3AED;color:#FFF;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:800;' }, st.job || '見習守護者'),
+                el('span', { style: 'font-size:13px;font-weight:800;color:#E2E8F0;' }, 'LV ' + lvInfo.level + ' ｜ 🏰 家園 Lv.' + ((fam.battle_state && fam.battle_state.home_lv) || 1))
+              ])
+            ])
+          ]),
+          makeBar('bar-hp', '❤️ HP', curHp, maxHp), makeBar('bar-mp', '💙 MP', curMp, maxMp), makeBar('bar-st', '⚡ 精力', curSt, maxSt),
+          el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#FEF08A;margin-top:6px;' }, [
+            el('span', null, '🪙 個人金幣：' + Number(st.coins || 0) + ' 枚'),
+            el('span', null, '🏛️ 公庫：' + Number((fam.battle_state && fam.battle_state.treasury_coins) || 0) + ' 枚')
+          ])
+        ]),
+        el('div', { className: 'card' }, [
+          el('div', { className: 'card-title' }, [el('span', null, '⭐ 角色五維屬性雷達圖'), el('span', { style: 'font-size:12px;color:#4F46E5;' }, '本週 ' + (mem.weekMins || 0) + '/' + ((mem.quota || 0) + (mem.debt || 0)) + '分')]),
+          buildPentagonRadarSvg(stats)
+        ].concat(allocRows))
+      ]);
+    }
+
+    function renderEquipTab() {
+      const mem = APP_STATE.data.member, eq = (mem.inventory && mem.inventory.equipped) || {}, gender = getLockedGender() || 'M';
+      const makeSlot = function (slotName) {
+        const it = eq[slotName];
+        return el('div', { className: 'eq-slot' + (it ? ' filled' : ''), onclick: function () {
+          if (!it) return showToast('🛡️ 【' + slotName + '】目前尚未穿戴裝備');
+          openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:8px;' }, '⚔️ ' + it.name), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '部位：' + slotName + ' ｜ 屬性：+' + (it.bonus || 0)), el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'unequip_item', slot: slotName }); } }, '📤 卸下裝備放回背包'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 關閉')]);
+        } }, it ? [el('div', { style: 'font-size:10px;' }, slotName), el('div', { style: 'font-size:11px;' }, it.name.slice(0, 4))] : slotName);
+      };
+      const silhouette = el('div', { style: 'text-align:center;' }, [
+        el('div', { style: 'font-size:76px;filter:grayscale(1) opacity(0.55);line-height:1.1;' }, gender === 'F' ? '🧍‍♀️' : '🧍‍♂️'),
+        el('div', { style: 'font-size:12px;font-weight:800;color:#64748B;margin-top:6px;' }, '點擊裝備格可檢視或卸下')
+      ]);
+      setMount('appContainer', el('div', { className: 'card' }, [
+        el('div', { className: 'card-title' }, '🛡️ 角色裝備配置（支援未來擴充格位）'),
+        el('div', { className: 'equip-stage' }, [el('div', { className: 'eq-col' }, EQUIP_SLOTS_LEFT.map(makeSlot)), silhouette, el('div', { className: 'eq-col' }, EQUIP_SLOTS_RIGHT.map(makeSlot))])
+      ]));
+    }
+
+    function renderBagTab() {
+      const mem = APP_STATE.data.member, st = mem.status || {}, bag = (mem.inventory && mem.inventory.bag) || [], maxSlots = st.bag_slots || 6;
+      const cells = [];
+      for (let i = 0; i < maxSlots; i++) {
+        const it = atIdx(bag, i);
+        if (!it) { cells.push(el('div', { className: 'bag-cell' })); continue; }
+        const n = String(it.name || '');
+        cells.push(el('div', { className: 'bag-cell tier-' + (it.tier || 'white'), onclick: function () {
+          if (it.type === 'consumable') {
+            if (it.heal > 0) return showToast('💊 治癒藥水不可自飲，請至「👥 成員」分頁餵食救援夥伴喔！');
+            if (it.mp > 0) return openBatchPotionModal('mp', '');
+            if (it.stamina > 0) return openBatchPotionModal('stamina', '');
+          }
+          if (it.type === 'equip') {
+            openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:8px;' }, '⚔️ 穿戴裝備・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:12px;' }, '確定要穿戴【' + it.name + '】嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'equip_item', bagIdx: i }); } }, '✅ 確認穿戴'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+            return;
+          }
+          showToast('💎 【' + it.name + '】x' + (it.qty || 1));
+        } }, [el('div', { style: 'font-size:24px;' }, it.type === 'equip' ? '⚔️' : (n.indexOf('咖啡') !== -1 ? '☕' : (it.type === 'consumable' ? '🧪' : '💎'))), el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, n), el('div', { style: 'font-size:12px;font-weight:800;' }, it.type === 'equip' ? ('+' + (it.bonus || 0)) : ('x' + (it.qty || 1)))]));
+      }
+      setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, (maxSlots >= 12 ? '🎒 隨身背包' : '👛 隨身物品') + ' (' + bag.length + '/' + maxSlots + '格)'), el('span', { style: 'font-size:11px;color:#64748B;' }, '點擊使用或穿戴')]), el('div', { className: 'bag-grid' }, cells)]));
+    }
+
+    function renderShopTab() {
+      const st = APP_STATE.data.member.status || {};
+      const shelfCards = (APP_STATE.data.shopShelf || []).map(function (s) {
+        const qtyInp = el('input', { type: 'number', min: '1', max: '99', value: '1', style: 'width:38px;height:28px;text-align:center;border:1px solid #0D9488;border-radius:6px;font-size:13px;font-weight:800;' });
+        const buyBtn = el('button', { className: 'btn btn-teal btn-sm', style: 'margin-top:6px;width:100%;', onclick: function () { callLiffPostApi({ action: 'buy_item', shelfId: s.shelfId, qty: Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)) }, buyBtn); } }, '🪙 ' + s.price + ' 金');
+        const syncP = function () { const v = Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)); qtyInp.value = v; buyBtn.textContent = '🪙 ' + (s.price * v) + ' 金'; };
+        qtyInp.oninput = syncP;
+        return el('div', { style: 'border:1.5px solid #0D9488;border-radius:10px;padding:10px 6px;text-align:center;background:#F0FDFA;' }, [
+          el('div', { style: 'font-size:24px;margin-bottom:4px;' }, s.displayName.indexOf('咖啡') !== -1 ? '☕' : '🧪'),
+          el('div', { style: 'font-size:13px;font-weight:800;' }, s.displayName),
+          el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;' }, [
+            el('button', { type: 'button', style: 'width:24px;height:28px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); syncP(); } }, '－'),
+            qtyInp,
+            el('button', { type: 'button', style: 'width:24px;height:28px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;', onclick: function () { qtyInp.value = Math.min(99, (parseInt(qtyInp.value, 10) || 1) + 1); syncP(); } }, '＋')
+          ]), buyBtn
+        ]);
+      });
+      setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '🏪 家園金幣補給商店'), el('span', { style: 'font-size:13px;color:#B45309;' }, '🪙 持有：' + Number(st.coins || 0) + ' 枚')]), el('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;' }, shelfCards)]));
+    }
+
+    function openBatchPotionModal(mode, preTargetUid) {
+      const mem = APP_STATE.data.member, bag = (mem.inventory && mem.inventory.bag) || [];
+      const stock = bag.reduce(function (s, it) { if (it.type !== 'consumable') return s; if (mode === 'feed' && it.heal > 0) return s + (it.qty || 1); if (mode === 'mp' && it.mp > 0) return s + (it.qty || 1); if (mode === 'stamina' && it.stamina > 0) return s + (it.qty || 1); return s; }, 0);
+      if (stock <= 0) return showToast('🎒 背包裡沒有對應的藥水庫存喔！');
+      const allies = (APP_STATE.data.members || []).filter(function (m) { return m.userId !== APP_STATE.userId; });
+      const targetSel = mode === 'feed' ? el('select', { className: 'form-select' }, allies.map(function (a) { return el('option', { value: a.userId, selected: a.userId === preTargetUid }, a.name + '（HP ' + a.hp + '）'); })) : null;
+      const st = mem.status || {}, deficit = mode === 'mp' ? Math.max(0, (st.max_mp || 100) - Math.floor(st.mp || 0)) : (mode === 'stamina' ? Math.max(0, (st.max_stamina || 100) - Math.floor(st.stamina || 0)) : 40);
+      const maxNeed = Math.min(stock, Math.max(1, Math.ceil(deficit / 20)));
+      const qtyInp = el('input', { type: 'number', min: '1', max: String(stock), value: '1', style: 'width:64px;height:36px;text-align:center;font-size:16px;font-weight:800;border:1.5px solid #0D9488;border-radius:8px;' });
+      openCenterModal([
+        el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '🧪 批量使用藥水（庫存 ' + stock + ' 瓶）'), targetSel,
+        el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;' }, [
+          el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); } }, '－'), qtyInp,
+          el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.min(stock, (parseInt(qtyInp.value, 10) || 1) + 1); } }, '＋'),
+          el('button', { type: 'button', className: 'btn btn-sm btn-amber', onclick: function () { qtyInp.value = maxNeed; } }, 'MAX 智慧補滿')
+        ]),
+        el('button', { className: 'btn btn-green', onclick: function () { const q = Math.max(1, parseInt(qtyInp.value, 10) || 1); const tUid = targetSel ? targetSel.value : ''; closeCenterModal(); if (mode === 'feed') callLiffPostApi({ action: 'feed_potion_batch', targetUid: tUid, qty: q }); else callLiffPostApi({ action: 'use_item_batch', itemType: mode, qty: q }); } }, '✅ 確認使用'),
+        el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
+      ]);
+    }
+
+    function renderBattleTab() {
+      clearTimeout(APP_STATE.autoTimer);
+      const mem = APP_STATE.data.member, isAnimOn = (APP_STATE.prefs.combatMode !== 'off');
+      if (APP_STATE.activeBatchBattles && isAnimOn) {
+        const list = APP_STATE.activeBatchBattles, b = atIdx(list, APP_STATE.battleStepIdx) || atIdx(list, 0);
+        if (!b || b.isPureRecordOnly || !b.roundsLog || b.roundsLog.length === 0) { APP_STATE.activeBatchBattles = null; return renderBattleTab(); }
+        const maxR = b.roundsLog.length, showR = Math.min(maxR, APP_STATE.battleRoundIdx + 1);
+        const rLog = atIdx(b.roundsLog, showR - 1) || atIdx(b.roundsLog, maxR - 1);
+        const dealtSoFar = b.roundsLog.slice(0, showR).reduce(function (s, x) { return s + x.dmgDealt; }, 0);
+        const mHpNow = showR >= maxR ? b.monsterAfterHp : Math.max(0, b.monsterMaxHp - dealtSoFar);
+        const mPct = Math.round((mHpNow / Math.max(1, b.monsterMaxHp)) * 100);
+        const isDoneAll = (showR >= maxR);
+        if (!isDoneAll) APP_STATE.autoTimer = setTimeout(function () { APP_STATE.battleRoundIdx++; renderBattleTab(); }, 1050);
+
+        const stage = el('div', { className: 'battle-zero-scroll' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#FDE68A;font-weight:800;' }, [
+            el('span', null, '⚔️ 第 ' + (APP_STATE.battleStepIdx + 1) + '/' + list.length + ' 戰：' + b.choreName + '（R' + showR + '/' + maxR + '）'),
+            el('button', { type: 'button', style: 'background:rgba(255,255,255,0.2);color:#FFF;border:none;border-radius:6px;padding:4px 9px;font-size:12px;', onclick: function () { clearTimeout(APP_STATE.autoTimer); APP_STATE.activeBatchBattles = null; renderBattleTab(); } }, '⏩ 略過動畫')
+          ]),
+          el('div', { className: 'arena-field' }, [
+            el('div', { className: 'fighter-unit' }, [
+              rLog.dmgTaken > 0 ? el('div', { className: 'float-dmg', style: 'color:#FCA5A5;' }, '-' + rLog.dmgTaken) : (rLog.dodge ? el('div', { className: 'float-dmg', style: 'color:#93C5FD;' }, 'MISS') : null),
+              el('div', { style: 'font-size:58px;' }, '🛡️'),
+              el('div', { style: 'font-size:13px;font-weight:800;margin-top:4px;' }, mem.name)
+            ]),
+            el('div', { style: 'font-size:22px;font-weight:900;color:#FACC15;' }, '⚡ VS ⚡'),
+            el('div', { className: 'fighter-unit' }, [
+              rLog.dmgDealt > 0 ? el('div', { className: 'float-dmg', style: 'color:' + (rLog.crit ? '#FDE047' : '#6EE7B7') + ';' }, (rLog.crit ? '💥暴擊 -' : '-') + rLog.dmgDealt) : el('div', { className: 'float-dmg', style: 'color:#CBD5E1;' }, 'MISS'),
+              el('img', { src: b.monsterImg, style: 'width:86px;height:86px;border-radius:14px;background:#0F172A;border:2px solid #475569;' }),
+              el('div', { style: 'font-size:12px;font-weight:800;margin-top:4px;' }, b.monsterName)
+            ])
+          ]),
+          el('div', { style: 'background:rgba(15,23,42,0.88);border-radius:10px;padding:8px 10px;' }, [
+            el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px;' }, [el('span', null, '👾 怪獸生命'), el('span', null, mHpNow + ' / ' + b.monsterMaxHp)]),
+            el('div', { style: 'height:8px;background:#334155;border-radius:4px;overflow:hidden;margin-bottom:6px;' }, el('div', { style: 'width:' + mPct + '%;height:100%;background:#EF4444;transition:width 0.3s;' })),
+            el('div', { style: 'font-size:12px;color:#E2E8F0;line-height:1.45;' }, 'R' + rLog.round + '：' + rLog.atkText),
+            el('div', { style: 'font-size:12px;color:#FCA5A5;line-height:1.45;padding-left:24px;' }, rLog.defText),
+            isDoneAll ? el('button', { className: 'btn btn-teal', style: 'margin-top:6px;padding:8px;', onclick: function () {
+              if (APP_STATE.battleStepIdx + 1 < list.length) { APP_STATE.battleStepIdx++; APP_STATE.battleRoundIdx = 0; renderBattleTab(); }
+              else { APP_STATE.activeBatchBattles = null; renderBattleTab(); }
+            } }, APP_STATE.battleStepIdx + 1 < list.length ? '➡️ 進入下一戰' : '📋 查看完整戰果卡') : null
+          ])
+        ]);
+        setMount('appContainer', stage);
+        return;
+      }
+
+      const hist = APP_STATE.battleHistory || [];
+      if (hist.length === 0) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:30px 14px;color:#64748B;' }, '⚔️ 尚未有戰鬥紀錄，快去「⚡ 能量」完成家事出戰打怪吧！')); return; }
+
+      // 左右兩行五列固定呈現 10 筆戰報名稱按鈕（[01]~[05] 左欄、[06]~[10] 右欄）
+      const slotBtns = [];
+      for (let row = 0; row < 5; row++) {
+        [row, row + 5].forEach(function (idx) {
+          const item = atIdx(hist, idx);
+          const numTag = (idx + 1 < 10 ? '0' : '') + (idx + 1);
+          if (!item) { slotBtns.push(el('div', { className: 'rep-mini-btn', style: 'opacity:0.4;cursor:default;' }, '[' + numTag + '] 尚無紀錄')); return; }
+          slotBtns.push(el('button', { type: 'button', className: 'rep-mini-btn' + (idx === APP_STATE.expandedReportIdx ? ' active' : ''), onclick: function () { APP_STATE.expandedReportIdx = idx; renderBattleTab(); } }, '[' + numTag + ']' + item.choreName));
+        });
+      }
+
+      const cur = atIdx(hist, APP_STATE.expandedReportIdx) || atIdx(hist, 0);
+      const lootText = (cur.lootItemsList && cur.lootItemsList.length > 0) ? cur.lootItemsList.map(function (x) { return x.text; }).join('、') : '無實體物品掉落';
+      const rNodes = (cur.roundsLog || []).map(function (r) {
+        return el('div', { style: 'padding:6px 0;border-bottom:1px solid #E2E8F0;font-size:13px;line-height:1.5;' }, [
+          el('div', { style: 'font-weight:800;color:#0F172A;' }, 'R' + r.round + '：' + r.atkText),
+          el('div', { style: 'color:#B91C1C;padding-left:26px;' }, r.defText)
+        ]);
+      });
+
+      setMount('appContainer', [
+        el('div', { className: 'card', style: 'padding:10px;' }, [
+          el('div', { style: 'font-size:14px;font-weight:800;margin-bottom:6px;' }, '最近10筆戰報：'),
+          el('div', { className: 'rep-grid-2x5' }, slotBtns)
+        ]),
+        el('div', { className: 'card', style: 'border-color:#0D9488;' }, [
+          el('div', { className: 'card-title' }, [el('span', null, cur.killed ? '🏆 怪物討伐大捷' : '💨 怪獸負傷撤退'), el('span', { style: 'color:#0F766E;' }, '+' + cur.mins + ' 分')]),
+          el('div', { style: 'font-size:14px;font-weight:800;margin-bottom:6px;' }, '任務：' + cur.choreName + '（✨ +' + cur.earnedExp + ' EXP）'),
+          cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-weight:700;' }, '⚠️ 本次為純計工時紀錄') : el('div', null, [
+            el('div', { style: 'background:#F8FAFC;padding:9px;border-radius:10px;font-size:13px;line-height:1.6;margin-bottom:6px;' }, [
+              el('div', null, '👾 對手：' + cur.monsterName + '（總傷 -' + cur.dealtDamage + ' HP）'),
+              el('div', null, '💰 金幣：+' + cur.lootCoins + ' 枚（公庫 +' + cur.taxCoins + ' 枚）｜ 🎁 ' + lootText),
+              el('div', null, '❤️ 戰後生命：' + cur.memberHpAfter + ' HP（累計承傷 -' + cur.counterDamage + '）')
+            ]),
+            el('div', null, rNodes),
+            el('button', { className: 'btn btn-indigo', onclick: function () { APP_STATE.prefs.combatMode = 'auto'; APP_STATE.activeBatchBattles = [cur]; APP_STATE.battleStepIdx = 0; APP_STATE.battleRoundIdx = 0; renderBattleTab(); } }, '🎬 重播本場戰鬥')
+          ])
+        ])
+      ]);
+    }
+
+    function renderMembersTab() {
+      const me = APP_STATE.data.member, allM = APP_STATE.data.members || [];
+      const isHealer = ((me.status && me.status.job) || '').indexOf('補師') !== -1;
+      const ordered = [allM.find(function (m) { return m.userId === APP_STATE.userId; })].concat(allM.filter(function (m) { return m.userId !== APP_STATE.userId; })).filter(Boolean);
+
+      setMount('appContainer', ordered.map(function (m) {
+        const isSelf = (m.userId === APP_STATE.userId);
+        const curHp = Math.floor(m.hp || 0), maxHp = Math.floor(m.maxHp || 100);
+        const pct = Math.min(100, Math.max(0, Math.round((curHp / Math.max(1, maxHp)) * 100)));
+        const headPic = (isSelf && APP_STATE.userPic)
+          ? el('img', { src: APP_STATE.userPic, style: 'width:38px;height:38px;border-radius:50%;object-fit:cover;' })
+          : el('div', { style: 'width:38px;height:38px;border-radius:50%;background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:18px;' }, '👤');
+
+        const btnRow = [];
+        if (isSelf) {
+          if (curHp < maxHp) btnRow.push(el('button', { className: 'btn btn-red btn-sm', style: 'flex:1;', onclick: function () { callLiffPostApi({ action: 'sos_help' }, this); } }, '🆘 呼叫夥伴幫我補血'));
+          if (isHealer && curHp > 0 && curHp < maxHp) btnRow.push(el('button', { className: 'btn btn-green btn-sm', style: 'flex:1;', onclick: function () { callLiffPostApi({ action: 'healer_field_cure', targetUid: m.userId }, this); } }, '💚 治療術「神聖慈愛」'));
+        } else {
+          btnRow.push(el('button', { className: 'btn btn-amber btn-sm', style: 'flex:1;', onclick: function () { openBatchPotionModal('feed', m.userId); } }, '💊 餵食紅藥水'));
+          if (isHealer) btnRow.push(el('button', { className: 'btn btn-green btn-sm', style: 'flex:1;', onclick: function () { callLiffPostApi({ action: 'healer_field_cure', targetUid: m.userId }, this); } }, '💚 治療術「神聖慈愛」'));
+        }
+
+        return el('div', { className: 'card', style: 'padding:10px;' }, [
+          el('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:8px;' }, [headPic, el('div', { style: 'font-size:15px;font-weight:800;' }, m.name + (isSelf ? '（我自己）' : ''))]),
+          el('div', { className: 'rpg-bar-wrap' }, [el('div', { className: 'rpg-bar-fill bar-hp', style: 'width:' + pct + '%;' }), el('div', { className: 'rpg-bar-text' }, '❤️ HP ' + curHp + ' / ' + maxHp)]),
+          btnRow.length > 0 ? el('div', { style: 'display:flex;gap:8px;margin-top:6px;' }, btnRow) : null
+        ]);
+      }));
+    }
+
+    function renderLikesTab() {
+      const allM = APP_STATE.data.members || [], feeds = APP_STATE.data.feedCards || [];
+      const ordered = [allM.find(function (m) { return m.userId === APP_STATE.userId; })].concat(allM.filter(function (m) { return m.userId !== APP_STATE.userId; })).filter(Boolean);
+
+      setMount('appContainer', ordered.map(function (m) {
+        const isSelf = (m.userId === APP_STATE.userId);
+        const myCards = feeds.filter(function (fc) { return fc.userId === m.userId; });
+        const headPic = (isSelf && APP_STATE.userPic)
+          ? el('img', { src: APP_STATE.userPic, style: 'width:34px;height:34px;border-radius:50%;object-fit:cover;' })
+          : el('div', { style: 'width:34px;height:34px;border-radius:50%;background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:16px;' }, '👤');
+
+        const cardsDom = myCards.length === 0
+          ? [el('div', { style: 'font-size:12px;color:#64748B;padding:8px 0;' }, '近期尚無戰鬥卡或升級卡喔！')]
+          : myCards.map(function (fc) {
+              const likesArr = Array.isArray(fc.likes) ? fc.likes : [];
+              const likedNames = likesArr.map(function (lk) { return lk.name + ' 已點讚'; }).join('、');
+              const alreadyLiked = likesArr.some(function (lk) { return lk.userId === APP_STATE.userId; });
+              const isLv = (fc.type === 'levelup');
+              const footerNode = isSelf
+                ? el('div', { style: 'font-size:11px;font-weight:800;color:#0F766E;margin-top:8px;' }, likedNames || '💗 等待夥伴點讚中')
+                : (alreadyLiked
+                    ? el('div', { style: 'font-size:12px;font-weight:800;color:#059669;margin-top:8px;' }, '💗 ' + (likedNames || (APP_STATE.data.member.name + ' 已點讚')))
+                    : el('button', { className: 'btn btn-amber btn-sm', style: 'width:100%;margin-top:8px;', onclick: function () { callLiffPostApi({ action: 'like_feed_card', cardId: fc.id }, this); } }, '👏 感謝守護・點讚 (+1金)'));
+
+              return el('div', { className: 'feed-card', style: isLv ? 'border-color:#D97706;background:#FFFBEB;' : 'border-color:#0D9488;background:#F0FDFA;' }, [
+                el('div', { style: 'font-size:12px;font-weight:900;color:' + (isLv ? '#B45309' : '#0F766E') + ';margin-bottom:4px;' }, isLv ? '🎊 守護者晉升升級卡' : '⚔️ 家園守護戰鬥卡'),
+                el('div', { style: 'font-size:14px;font-weight:800;color:#0F172A;' }, fc.title),
+                el('div', { style: 'font-size:12px;color:#475569;margin-top:4px;' }, isLv ? (fc.unlockText || '榮耀突破新等級！') : ('⏱️ +' + fc.mins + '分 ｜ ✨ +' + fc.exp + ' EXP')),
+                footerNode
+              ]);
+            });
+
+        return el('div', { className: 'card', style: 'padding:10px;' }, [
+          el('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:8px;' }, [headPic, el('div', { style: 'font-size:15px;font-weight:800;' }, m.name + (isSelf ? '（我自己）' : ''))]),
+          el('div', { className: 'feed-hscroll' }, cardsDom)
+        ]);
+      }));
     }
 
     function updateCombatPref(k, v) { APP_STATE.prefs[k] = v; if (k === 'combatMode') localStorage.setItem('V8_PREF_MODE', v); if (k === 'useAura') localStorage.setItem('V8_PREF_AURA', v ? '1' : '0'); if (k === 'activeSkill') localStorage.setItem('V8_PREF_SKILL', v); renderEnergyTab(); }
@@ -282,34 +527,25 @@
       const isGraduated = (lv >= 10 && job !== '見習守護者');
       if (!isGraduated && APP_STATE.prefs.combatMode === 'manual') APP_STATE.prefs.combatMode = 'auto';
 
-      const jSk = APP_STATE.data.jobSkills || {};
-      const auraMpUnit = (jSk.p2 && jSk.p2.mpPerMin) || 2.0;
       const modeBtns = isGraduated
         ? [
-            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'auto' ? 'btn-teal' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'auto'); } }, '🎬 自動戰鬥'),
-            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'manual' ? 'btn-indigo' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'manual'); } }, '🎮 手動戰鬥'),
-            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'off' ? 'btn-amber' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'off'); } }, '⚡ 關閉動畫')
+            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'auto' ? 'btn-teal' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'auto'); } }, '自動戰鬥'),
+            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'manual' ? 'btn-indigo' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'manual'); } }, '手動戰鬥'),
+            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'off' ? 'btn-amber' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'off'); } }, '關閉動畫')
           ]
         : [
-            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'auto' ? 'btn-teal' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'auto'); } }, '🎬 自動戰鬥'),
-            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'off' ? 'btn-amber' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'off'); } }, '⚡ 關閉動畫')
+            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'auto' ? 'btn-teal' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'auto'); } }, '自動戰鬥'),
+            el('button', { type: 'button', className: 'btn btn-sm ' + (APP_STATE.prefs.combatMode === 'off' ? 'btn-amber' : 'btn-slate'), style: 'width:100%;', onclick: function () { updateCombatPref('combatMode', 'off'); } }, '關閉動畫')
           ];
 
-      const skillRow = isGraduated
-        ? el('div', { style: 'margin-top:6px;padding-top:6px;border-top:1px dashed #CBD5E1;display:flex;flex-direction:column;gap:5px;' }, [
-            lv >= 15 ? el('label', { style: 'display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#4338CA;' }, [el('input', { type: 'checkbox', checked: APP_STATE.prefs.useAura, onchange: function (e) { updateCombatPref('useAura', e.target.checked); } }), '✨ 開啟【' + ((jSk.p2 && jSk.p2.name) || '被動光環') + '】（' + auraMpUnit + ' MP/分）']) : null,
-            APP_STATE.prefs.combatMode !== 'manual' ? el('select', { className: 'form-select', style: 'margin:0;padding:6px;font-size:13px;', onchange: function (e) { updateCombatPref('activeSkill', e.target.value); } }, [
-              el('option', { value: 'none', selected: APP_STATE.prefs.activeSkill === 'none' }, '🗡️ 自動模式：純普攻 (0 MP)'),
-              el('option', { value: 'a1', selected: APP_STATE.prefs.activeSkill === 'a1' }, '🔥 首回合放【' + ((jSk.a1 && jSk.a1.name) || '初階技') + '】(' + ((jSk.a1 && jSk.a1.mp) || 25) + ' MP)'),
-              lv >= 25 ? el('option', { value: 'a2', selected: APP_STATE.prefs.activeSkill === 'a2' }, '💥 首回合放【' + ((jSk.a2 && jSk.a2.name) || '進階技') + '】(' + ((jSk.a2 && jSk.a2.mp) || 50) + ' MP)') : null
-            ]) : el('div', { style: 'font-size:12px;color:#4338CA;font-weight:700;' }, '🎮 手動模式：進入戰場後每回合皆可自由點選施放技能！')
-          ])
-        : el('div', { style: 'font-size:11px;color:#64748B;margin-top:4px;' }, '🌱 Lv.10 轉職後解鎖「手動戰鬥」與職業主動技能');
-
-      const topFixed = el('div', { className: 'card', style: 'margin-bottom:6px;padding:10px;background:#F8FAFC;border-color:#94A3B8;' }, [
-        el('div', { style: 'display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:#0F766E;margin-bottom:6px;' }, [el('span', null, '🎛️ 戰前戰鬥策略設定'), el('span', null, '🎯 本週 ' + (mem.weekMins || 0) + '/' + ((mem.quota || 0) + (mem.debt || 0)) + '分')]),
-        el('div', { style: 'display:grid;grid-template-columns:repeat(' + modeBtns.length + ',1fr);gap:6px;' }, modeBtns),
-        skillRow
+      const topFixed = el('div', { className: 'card', style: 'margin-bottom:0;padding:10px;background:#F8FAFC;border-color:#94A3B8;' }, [
+        el('div', { style: 'font-size:14px;font-weight:800;color:#0F172A;margin-bottom:6px;' }, '戰鬥策略設定'),
+        el('div', { style: 'display:grid;grid-template-columns:repeat(' + modeBtns.length + ',1fr);gap:8px;' }, modeBtns),
+        el('div', { style: 'font-size:12px;color:#475569;font-weight:700;margin-top:6px;' }, isGraduated ? '✨ 已轉職解鎖手動戰鬥' : 'LV 10轉職後解鎖手動戰鬥'),
+        el('button', { className: 'btn btn-teal', style: 'margin-top:7px;', onclick: function () {
+          if (APP_STATE.selectedChores.length === 0) return showToast('⚠️ 請先勾選至少 1 項已完成家事喔！');
+          callLiffPostApi({ action: 'checkin_batch', chores: APP_STATE.selectedChores, useAura: APP_STATE.prefs.useAura, activeSkill: APP_STATE.prefs.activeSkill }, this);
+        } }, '確認注入(已選' + APP_STATE.selectedChores.length + '/10)')
       ]);
 
       const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), usedAny = (st.anytime_date === todayStr) ? (st.anytime_count || 0) : 0, cdMap = st.anytime_cooldowns || {}, nowMs = Date.now(), cats = {};
@@ -333,400 +569,108 @@
         scrollNodes.push(el('div', { className: 'card', style: 'padding:10px;margin-bottom:8px;' }, [el('div', { className: 'card-title', style: 'font-size:14px;margin-bottom:6px;' }, '🏷️ ' + cat)].concat(rows)));
       });
 
-      const bottomFixed = el('div', { className: 'energy-footer' }, el('button', { className: 'btn btn-teal', style: 'margin-top:0;', onclick: function () { preCheckAndSubmitChores(this); } }, '⚡ 確認注入能量（已選 ' + APP_STATE.selectedChores.length + '/10 項）'));
-      setMount('appContainer', el('div', { className: 'energy-shell' }, [topFixed, el('div', { className: 'energy-scroll' }, scrollNodes), bottomFixed]));
+      setMount('appContainer', el('div', { className: 'energy-shell' }, [topFixed, el('div', { className: 'energy-scroll' }, scrollNodes)]));
       const newScrollEl = document.querySelector('.energy-scroll');
       if (newScrollEl && savedScrollTop > 0) newScrollEl.scrollTop = savedScrollTop;
-
     }
 
-    function preCheckAndSubmitChores(btnEl) {
-      if (APP_STATE.selectedChores.length === 0) return showToast('⚠️ 請先勾選至少 1 項已完成家事喔！');
-const mem = APP_STATE.data.member, st = mem.status || {}, chores = APP_STATE.data.chores || [], jSk = APP_STATE.data.jobSkills || {};
-let sumMins = 0; APP_STATE.selectedChores.forEach(function (n) { const c = chores.find(function (x) { return x.name === n; }); if (c) sumMins += c.mins; });
-const curHp = Math.floor(st.hp || 0), maxHp = Math.floor(st.max_hp || 100), curStam = Math.floor(st.stamina || 0), afterStam = Math.max(0, curStam - sumMins), curMp = Math.floor(st.mp || 0);
-const auraCost = APP_STATE.prefs.useAura ? Math.round(sumMins * ((jSk.p2 && jSk.p2.mpPerMin) || 2.0)) : 0;
-const actCost = (APP_STATE.prefs.combatMode !== 'manual' && APP_STATE.prefs.activeSkill === 'a1') ? ((jSk.a1 && jSk.a1.mp) || 25) : ((APP_STATE.prefs.combatMode !== 'manual' && APP_STATE.prefs.activeSkill === 'a2') ? ((jSk.a2 && jSk.a2.mp) || 50) : 0);
-const needMp = auraCost + actCost;
-const warns = [];
-if (curHp > 0 && curHp <= maxHp * 0.30) warns.push('❤️ 當前生命偏低（' + curHp + '/' + maxHp + '）！');
-if (afterStam === 0) warns.push('😪 執行後精力將歸零（怪獸反擊 +20%）！');
-else if (afterStam < 70 && curStam >= 70) warns.push('😮‍💨 執行後精力將降至 ' + afterStam + '（經驗折扣區）！');
-if (needMp > 0 && curMp < needMp) warns.push('💙 魔力不足（目前 ' + curMp + '，技能需 ' + needMp + ' MP）！');
-if (warns.length > 0) {
-openCenterModal([
-el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 戰前狀態提醒・再次確認'),
-el('div', { style: 'font-size:14px;line-height:1.55;margin-bottom:12px;' }, warns.join(' ／ ')),
-needMp > 0 ? el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); APP_STATE.prefs.useAura = false; APP_STATE.prefs.activeSkill = 'none'; launchCombatFlow(); } }, '⚡ 自動關閉耗魔技能・純普攻立即出戰') : null,
-el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); launchCombatFlow(); } }, '⚔️ 維持原設定・再次確認出戰'),
-el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')
-]);
-return;
-}
-launchCombatFlow(btnEl);
-}
-async function launchCombatFlow(btnEl) {
-if (APP_STATE.prefs.combatMode === 'manual') {
-APP_STATE.manualSim = { chores: APP_STATE.selectedChores.slice(), roundSkills: [], curRound: 1, simMp: Math.floor((APP_STATE.data.member.status && APP_STATE.data.member.status.mp) || 0) };
-APP_STATE.currentTab = 'battle';
-renderBattleTab();
-return;
-}
-await callLiffPostApi({ action: 'checkin_batch', chores: APP_STATE.selectedChores, useAura: APP_STATE.prefs.useAura, activeSkill: APP_STATE.prefs.activeSkill }, btnEl);
-}
-    function buildHeroAvatarSvg(jobName, gender) {
-      const isF = (gender === 'F'), j = String(jobName || '見習守護者'), ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
-      const cfg = j.indexOf('大盾') !== -1 ? { c1: '#3B82F6', c2: '#1E3A8A', trim: '#FACC15', aura: '#60A5FA', wType: 'shield' }
-        : (j.indexOf('補師') !== -1 ? { c1: '#10B981', c2: '#065F46', trim: '#FEF08A', aura: '#34D399', wType: 'staff' }
-        : (j.indexOf('法師') !== -1 ? { c1: '#EF4444', c2: '#7F1D1D', trim: '#FDE047', aura: '#F87171', wType: 'orb' }
-        : (j.indexOf('刺客') !== -1 ? { c1: '#6366F1', c2: '#1E1B4B', trim: '#38BDF8', aura: '#818CF8', wType: 'dagger' }
-        : (j.indexOf('遊俠') !== -1 ? { c1: '#22C55E', c2: '#14532D', trim: '#BEF265', aura: '#4ADE80', wType: 'bow' }
-        : (j.indexOf('匠師') !== -1 ? { c1: '#F59E0B', c2: '#78350F', trim: '#FDBA74', aura: '#FBBF24', wType: 'hammer' }
-        : (j.indexOf('詩人') !== -1 ? { c1: '#A855F7', c2: '#4C1D95', trim: '#F0ABFC', aura: '#C084FC', wType: 'harp' }
-        : { c1: '#14B8A6', c2: '#115E59', trim: '#99F6E4', aura: '#2DD4BF', wType: 'sword' }))))));
-
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('viewBox', '0 0 120 124'); svg.setAttribute('width', '106'); svg.setAttribute('height', '110');
-      const add = function (p, t, a) { const n = document.createElementNS(ns, t); Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); }); p.appendChild(n); return n; };
-      const defs = add(svg, 'defs', {});
-      const grad = add(defs, 'linearGradient', { id: 'armorG_' + cfg.wType, x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
-      add(grad, 'stop', { offset: '0%', 'stop-color': cfg.c1 }); add(grad, 'stop', { offset: '100%', 'stop-color': cfg.c2 });
-
-      // 1. 腳下發光魔法陣與能量粒子
-      add(svg, 'ellipse', { cx: '60', cy: '112', rx: '36', ry: '8', fill: 'none', stroke: cfg.aura, 'stroke-width': '2', 'stroke-dasharray': '6 3' });
-      add(svg, 'ellipse', { cx: '60', cy: '112', rx: '24', ry: '4.5', fill: cfg.aura, opacity: '0.35' });
-      // 2. 飄逸披風與長髮後層
-      add(svg, 'path', { d: 'M34,56 Q18,86 14,104 L106,104 Q102,86 86,56 Z', fill: cfg.c2, opacity: '0.92' });
-      if (isF) add(svg, 'path', { d: 'M32,34 Q22,68 20,86 L100,86 Q98,68 88,34 Z', fill: '#5C2D16' });
-      // 3. 英雄戰靴與腿部裝甲
-      add(svg, 'path', { d: 'M44,88 L42,108 L54,108 L55,88 Z', fill: '#1E293B' });
-      add(svg, 'path', { d: 'M65,88 L66,108 L78,108 L76,88 Z', fill: '#1E293B' });
-      // 4. 漸層鎧甲/法袍身軀與金屬護肩
-      add(svg, 'path', { d: 'M38,54 L82,54 L86,90 L34,90 Z', fill: 'url(#armorG_' + cfg.wType + ')', stroke: cfg.trim, 'stroke-width': '2' });
-      add(svg, 'path', { d: 'M60,54 L60,90', stroke: cfg.trim, 'stroke-width': '2' });
-      add(svg, 'ellipse', { cx: '34', cy: '58', rx: '9', ry: '6', fill: cfg.c1, stroke: cfg.trim, 'stroke-width': '2' });
-      add(svg, 'ellipse', { cx: '86', cy: '58', rx: '9', ry: '6', fill: cfg.c1, stroke: cfg.trim, 'stroke-width': '2' });
-      // 5. 精緻日系臉龐、雙眼高光與前髮劉海
-      add(svg, 'circle', { cx: '60', cy: '36', r: '19', fill: '#FDE68A', stroke: '#D97706', 'stroke-width': '1.2' });
-      add(svg, 'ellipse', { cx: '53', cy: '37', rx: '2.6', ry: '3.4', fill: '#0F172A' });
-      add(svg, 'circle', { cx: '52.2', cy: '35.8', r: '1', fill: '#FFFFFF' });
-      add(svg, 'ellipse', { cx: '67', cy: '37', rx: '2.6', ry: '3.4', fill: '#0F172A' });
-      add(svg, 'circle', { cx: '66.2', cy: '35.8', r: '1', fill: '#FFFFFF' });
-      add(svg, 'path', { d: 'M56,45 Q60,48 64,45', stroke: '#B45309', 'stroke-width': '1.8', fill: 'none', 'stroke-linecap': 'round' });
-      add(svg, 'path', isF ? { d: 'M39,34 Q46,14 60,15 Q74,14 81,34 Q72,24 60,27 Q48,24 39,34 Z', fill: '#78350F' } : { d: 'M39,33 Q44,12 60,13 Q76,12 81,33 Q68,21 60,26 Q52,21 39,33 Z', fill: '#1E293B' });
-      // 6. 職業專屬精細矢量武器（右側持握）
-      if (cfg.wType === 'shield') add(svg, 'path', { d: 'M84,52 L108,52 L106,80 Q96,94 84,80 Z', fill: '#2563EB', stroke: '#FACC15', 'stroke-width': '2.5' });
-      else if (cfg.wType === 'staff' || cfg.wType === 'orb') { add(svg, 'line', { x1: '96', y1: '26', x2: '96', y2: '104', stroke: '#D97706', 'stroke-width': '3.5' }); add(svg, 'circle', { cx: '96', cy: '24', r: '8', fill: cfg.aura, stroke: '#FEF08A', 'stroke-width': '2' }); }
-      else if (cfg.wType === 'bow') { add(svg, 'path', { d: 'M88,28 Q114,60 88,92', fill: 'none', stroke: '#D97706', 'stroke-width': '3.5' }); add(svg, 'line', { x1: '88', y1: '28', x2: '88', y2: '92', stroke: '#E2E8F0', 'stroke-width': '1.2' }); }
-      else { add(svg, 'polygon', { points: '96,22 101,72 91,72', fill: '#E2E8F0', stroke: cfg.trim, 'stroke-width': '1.5' }); add(svg, 'rect', { x: '87', y: '72', width: '18', height: '4', rx: '2', fill: '#FACC15' }); add(svg, 'rect', { x: '94', y: '76', width: '4', height: '12', fill: '#78350F' }); }
-
-      return el('div', { style: 'position:relative;width:106px;height:110px;margin:0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.45));' }, svg);
+    function renderBackdateTab() {
+      const sel = el('select', { className: 'form-select' }, (APP_STATE.data.chores || []).map(function (c) { return el('option', { value: c.name }, c.name + '（+' + c.mins + ' 分鐘）'); }));
+      const nowIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const dtInp = el('input', { type: 'datetime-local', className: 'form-input', value: nowIso, max: nowIso });
+      setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '📝 申請暖心補登（限當週・每週上限 3 次）'), sel, dtInp, el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'submit_backdate', choreName: sel.value, targetDateStr: dtInp.value }, this); } }, '🌸 送出暖心補登申請')]));
     }
 
+    function renderAuditTab() {
+      const audits = APP_STATE.data.audits || [], canWitness = (['設計者', '管理者', '有權限'].indexOf(APP_STATE.data.member.role || '') !== -1);
+      if (audits.length === 0) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:28px;' }, '🎉 目前沒有等待見證的補登申請喔！')); return; }
+      setMount('appContainer', audits.map(function (a) {
+        return el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '👤 ' + a.applicant), el('span', null, '+' + a.mins + ' 分')]), el('div', null, '🧺 ' + a.choreName + '（' + a.actDate + '）'), canWitness ? el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'approve_backdate', reqId: a.reqId }, this); } }, '💗 感謝守護・一鍵蓋章') : el('div', { style: 'font-size:12px;color:#64748B;margin-top:6px;' }, '🔒 需具見證權限的夥伴蓋章')]);
+      }));
+    }
 
-    function renderBattleTab() {
-      clearTimeout(APP_STATE.autoTimer);
-      const mem = APP_STATE.data.member, job = (mem.status && mem.status.job) || '見習守護者', gender = getLockedGender() || 'M';
-      const jSk = APP_STATE.data.jobSkills || {}, lv = (mem.levelInfo && mem.levelInfo.level) || 1;
+    function renderAddChoreTab() {
+      const freqs = ['隨時', '天天', '平日', '假日', '收運日', '每週', '雙週', '每月', '每季', '半年', '每年', '農曆年前'];
+      const nInp = el('input', { type: 'text', maxlength: '10', placeholder: '家事名稱（2～10字）', className: 'form-input' });
+      const mInp = el('input', { type: 'number', min: '5', max: '60', value: '15', className: 'form-input' });
+      const fSel = el('select', { className: 'form-select' }, freqs.map(function (f) { return el('option', { value: f }, f); }));
+      const cInp = el('input', { type: 'text', maxlength: '8', value: '廚房餐飲', className: 'form-input' });
+      setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '➕ 新增家事項目（工時 5～60 分鐘）'), nInp, mInp, fSel, cInp, el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'add_chore', name: nInp.value.trim(), mins: parseInt(mInp.value, 10) || 0, freq: fSel.value, cat: cInp.value.trim() }, this); } }, '🎉 確認新增家事項目')]));
+    }
 
-      // 1. 手動戰鬥逐回合指令舞台（R1 ~ R5 每回合自由點選普攻 / 主動技1 / 主動技2 / 戰中喝藍水咖啡）
-      if (APP_STATE.manualSim) {
-        const ms = APP_STATE.manualSim, a1 = jSk.a1 || { name: '初階技', mp: 25 }, a2 = jSk.a2 || { name: '進階技', mp: 50 };
-        const pickRoundSkill = async function (skKey) {
-          ms.roundSkills.push(skKey);
-          if (skKey === 'a1') ms.simMp -= (a1.mp || 25);
-          if (skKey === 'a2') ms.simMp -= (a2.mp || 50);
-          if (ms.roundSkills.length >= 5) {
-            const payload = { action: 'checkin_batch', chores: ms.chores, useAura: APP_STATE.prefs.useAura, activeSkill: ms.roundSkills.slice(0, 1).shift(), roundSkills: ms.roundSkills };
-            APP_STATE.manualSim = null;
-            await callLiffPostApi(payload);
-            return;
-          }
-          ms.curRound++;
-          renderBattleTab();
-        };
-        const stage = el('div', { className: 'battle-zero-scroll' }, [
-          el('div', { style: 'display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:#FDE68A;' }, [el('span', null, '🎮 手動決戰・第 ' + ms.curRound + ' / 5 回合'), el('span', null, '💙 剩餘魔力：' + ms.simMp + ' MP')]),
-          el('div', { className: 'arena-field' }, [
-            el('div', { className: 'fighter-unit anim-hero-atk' }, [buildHeroAvatarSvg(job, gender), el('div', { style: 'font-size:13px;font-weight:800;margin-top:4px;' }, mem.name)]),
-            el('div', { style: 'font-size:24px;font-weight:900;color:#FACC15;' }, '⚡ VS ⚡'),
-            el('div', { className: 'fighter-unit' }, [el('div', { style: 'font-size:56px;' }, '👾'), el('div', { style: 'font-size:13px;font-weight:800;margin-top:4px;' }, '家園守護魔物')])
-          ]),
-          el('div', { style: 'background:rgba(15,23,42,0.85);border-radius:12px;padding:10px;' }, [
-            el('div', { style: 'font-size:12px;color:#99F6E4;font-weight:700;margin-bottom:6px;' }, '👇 請選擇第 ' + ms.curRound + ' 回合出招指令（MP 足夠可連放主動技）：'),
-            el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' }, [
-              el('button', { className: 'btn btn-teal', style: 'margin:0;padding:9px;font-size:13px;', onclick: function () { pickRoundSkill('none'); } }, '⚔️ 普通攻擊 (0 MP)'),
-              el('button', { className: 'btn btn-indigo', style: 'margin:0;padding:9px;font-size:13px;', disabled: ms.simMp < (a1.mp || 25), onclick: function () { pickRoundSkill('a1'); } }, '🔥 ' + a1.name + ' (' + (a1.mp || 25) + ' MP)'),
-              lv >= 25 ? el('button', { className: 'btn btn-amber', style: 'margin:0;padding:9px;font-size:13px;', disabled: ms.simMp < (a2.mp || 50), onclick: function () { pickRoundSkill('a2'); } }, '💥 ' + a2.name + ' (' + (a2.mp || 50) + ' MP)') : null,
-              el('button', { className: 'btn btn-slate', style: 'margin:0;padding:9px;font-size:13px;', onclick: openBattleSupplyModal }, '🧪 戰中補給 (藍水/咖啡)')
-            ])
-          ])
-        ]);
-        setMount('appContainer', stage);
-        return;
-      }
+    async function openRecentRecordsModal() {
+      openCenterModal(el('div', { style: 'text-align:center;padding:20px;font-weight:700;' }, '⏳ 正在讀取最近 15 筆紀錄...'));
+      const res = await fetch(GAS_API_URL + '?api=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'get_recent_records', groupId: APP_STATE.groupId, userId: APP_STATE.userId }) });
+      const json = await res.json();
+      if (!json.ok) { closeCenterModal(); return showToast('⚠️ 讀取紀錄失敗'); }
+      const listNodes = (json.records || []).map(function (r) {
+        const rightNode = r.canRevoke ? el('button', { className: 'btn btn-sm btn-red', onclick: function () {
+          openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 誤點撤銷・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確定要撤銷【' + r.choreName + '】嗎？系統將全額收回經驗值、金幣與掉落戰利品並消耗 1 次本週撤銷額度。'), el('button', { className: 'btn btn-red', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'revoke_record', rowIdx: r.rowIdx }); } }, '↩️ 再次確認・立即撤銷'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')]);
+        } }, '↩️ 撤銷') : el('span', { style: 'font-size:11px;color:#94A3B8;' }, '已鎖定');
+        return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #E2E8F0;font-size:13px;' }, [el('div', null, [el('strong', null, r.choreName + ' (+' + r.mins + '分)'), el('div', { style: 'font-size:11px;color:#64748B;' }, r.timeStr)]), rightNode]);
+      });
+      openCenterModal([
+        el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:6px;' }, '📜 我的近期紀錄（本週剩餘撤銷：' + json.remainRevoke + '/3 次）'),
+        el('div', { style: 'max-height:300px;overflow-y:auto;' }, listNodes.length ? listNodes : el('div', { style: 'text-align:center;color:#64748B;padding:14px;' }, '尚無近期紀錄')),
+        el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 關閉視窗')
+      ]);
+    }
 
-      // 2. 一屏固定華麗戰鬥動畫舞台（自動戰鬥逐回合 1->5 動態演出，手動結束點擊發光寶物袋摸寶）
-      const isAnimOn = (APP_STATE.prefs.combatMode !== 'off');
-      if (APP_STATE.activeBatchBattles && isAnimOn) {
-        const list = APP_STATE.activeBatchBattles, b = list[APP_STATE.battleStepIdx] || list.slice(0, 1).shift();
-        if (!b || b.isPureRecordOnly || !b.roundsLog || b.roundsLog.length === 0) { APP_STATE.activeBatchBattles = null; return renderBattleTab(); }
-        const isManualRes = (APP_STATE.prefs.combatMode === 'manual');
-        const showRound = Math.min(5, APP_STATE.battleRoundIdx + 1);
-        const rLog = b.roundsLog[showRound - 1] || b.roundsLog[b.roundsLog.length - 1];
-        const dealtSoFar = b.roundsLog.slice(0, showRound).reduce(function (s, x) { return s + x.dmgDealt; }, 0);
-        const mHpNow = showRound >= 5 ? b.monsterAfterHp : Math.max(0, b.monsterMaxHp - dealtSoFar);
-        const mPct = Math.round((mHpNow / Math.max(1, b.monsterMaxHp)) * 100);
-        const isDoneAll5 = (showRound >= 5);
+    function renderAdminTab() {
+      const mem = APP_STATE.data.member, st = mem.status || {}, isManager = (['設計者', '管理者'].indexOf(mem.role || '') !== -1);
+      const personalCard = el('div', { className: 'card' }, [
+        el('div', { className: 'card-title' }, '📜 我的近期紀錄與休假'),
+        el('button', { className: 'btn btn-indigo', style: 'line-height:1.35;', onclick: openRecentRecordsModal }, [el('div', null, '查詢我的近期紀錄'), el('div', { style: 'font-size:12px;font-weight:700;' }, '(誤點撤銷)')]),
+        el('button', { className: 'btn ' + (st.on_leave ? 'btn-green' : 'btn-slate'), onclick: function () { callLiffPostApi({ action: st.on_leave ? 'leave_end' : 'leave_apply' }, this); } }, st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式')
+      ]);
+      if (!isManager) { setMount('appContainer', [personalCard]); return; }
 
-        if (!isDoneAll5) {
-          APP_STATE.autoTimer = setTimeout(function () { APP_STATE.battleRoundIdx++; renderBattleTab(); }, 1150);
-        }
+      const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
+      const rows = (APP_STATE.data.members || []).map(function (m) {
+        const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' });
+        const mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
+        return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:6px 0;' }, [el('div', { style: 'font-weight:800;font-size:13px;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, [qInp, mInp])]);
+      });
+      const taxInp = el('input', { type: 'number', min: '5', max: '30', step: '5', value: String(curTax), className: 'form-input' });
 
-        let centerOverlay = null;
-        if (isDoneAll5 && isManualRes) {
-          const firstItem = (b.lootItemsList && b.lootItemsList.length > 0) ? b.lootItemsList.slice(0, 1).shift() : null;
-          const endDesc = b.killed ? ('🏆 成功斬殺【' + b.monsterName + '】！') : ('💨 【' + b.monsterName + '】負傷逃竄（剩 ' + b.monsterAfterHp + ' HP）並掉落小布袋！');
-          centerOverlay = el('div', { style: 'position:absolute;inset:12px;background:rgba(15,23,42,0.92);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;z-index:20;' }, [
-            el('div', { style: 'font-size:15px;font-weight:800;color:#FDE68A;margin-bottom:12px;' }, endDesc),
-            !APP_STATE.pouchOpened
-              ? el('div', { className: 'pouch-glow', onclick: function () { APP_STATE.pouchOpened = true; renderBattleTab(); } }, [
-                  el('div', { style: 'font-size:64px;' }, '👝'),
-                  el('div', { style: 'font-size:14px;font-weight:800;color:#FACC15;margin-top:6px;' }, '👆 點擊發光寶物袋伸手摸寶！')
-                ])
-              : el('div', null, [
-                  el('div', { className: 'hand-reach', style: 'font-size:44px;' }, '🫱✨'),
-                  el('div', { style: 'font-size:16px;font-weight:900;color:#34D399;margin:10px 0;' }, firstItem ? ('🪙 +' + b.lootCoins + ' 金幣 ＋ 🎁 ' + firstItem.text) : ('🪙 +' + b.lootCoins + ' 枚閃亮家園金幣！')),
-                  el('button', { className: 'btn btn-green', onclick: function () {
-                    if (APP_STATE.battleStepIdx + 1 < list.length) { APP_STATE.battleStepIdx++; APP_STATE.battleRoundIdx = 0; APP_STATE.pouchOpened = false; renderBattleTab(); }
-                    else { APP_STATE.activeBatchBattles = null; renderBattleTab(); }
-                  } }, APP_STATE.battleStepIdx + 1 < list.length ? '➡️ 進入下一場戰鬥' : '📋 完成並查看戰報')
-                ])
-          ]);
-        }
-
-        const stage = el('div', { className: 'battle-zero-scroll' }, [
-          centerOverlay,
-          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#FDE68A;font-weight:800;' }, [
-            el('span', null, '⚔️ 第 ' + (APP_STATE.battleStepIdx + 1) + '/' + list.length + ' 戰：' + b.choreName + '（R' + showRound + '/5）'),
-            el('button', { type: 'button', style: 'background:rgba(255,255,255,0.2);color:#FFF;border:none;border-radius:6px;padding:4px 9px;font-size:12px;', onclick: function () { clearTimeout(APP_STATE.autoTimer); APP_STATE.activeBatchBattles = null; renderBattleTab(); } }, '⏩ 略過動畫')
-          ]),
-          el('div', { className: 'arena-field' }, [
-            el('div', { className: 'fighter-unit ' + (rLog.dmgDealt > 0 ? 'anim-hero-atk' : '') }, [
-              rLog.dmgTaken > 0 ? el('div', { className: 'float-dmg', style: 'color:#FCA5A5;' }, '-' + rLog.dmgTaken) : null,
-              buildHeroAvatarSvg(job, gender),
-              el('div', { style: 'font-size:13px;font-weight:800;margin-top:2px;' }, mem.name)
-            ]),
-            el('div', { style: 'font-size:20px;font-weight:900;color:#FACC15;' }, rLog.skillUsed && rLog.skillUsed !== 'none' ? '🔥 奧義' : '⚔️'),
-            el('div', { className: 'fighter-unit ' + (rLog.dmgDealt > 0 ? 'anim-hit' : 'anim-mon-atk') }, [
-              rLog.dmgDealt > 0 ? el('div', { className: 'float-dmg', style: 'color:' + (rLog.crit ? '#FDE047' : '#6EE7B7') + ';' }, (rLog.crit ? '💥暴擊 -' : '-') + rLog.dmgDealt) : null,
-              el('img', { src: b.monsterImg, style: 'width:84px;height:84px;border-radius:14px;background:#0F172A;border:2px solid #475569;' }),
-              el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, b.monsterName)
-            ])
-          ]),
-          el('div', { style: 'background:rgba(15,23,42,0.88);border-radius:10px;padding:8px 10px;' }, [
-            el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px;' }, [el('span', null, '👾 怪獸生命'), el('span', null, mHpNow + ' / ' + b.monsterMaxHp)]),
-            el('div', { style: 'height:8px;background:#334155;border-radius:4px;overflow:hidden;margin-bottom:6px;' }, el('div', { style: 'width:' + mPct + '%;height:100%;background:#EF4444;transition:width 0.3s;' })),
-            el('div', { style: 'font-size:12px;color:#E2E8F0;line-height:1.45;' }, rLog.atkText),
-            el('div', { style: 'font-size:12px;color:#FCA5A5;line-height:1.45;' }, rLog.defText),
-            isDoneAll5 && !isManualRes ? el('button', { className: 'btn btn-teal', style: 'margin-top:6px;padding:8px;', onclick: function () {
-              if (APP_STATE.battleStepIdx + 1 < list.length) { APP_STATE.battleStepIdx++; APP_STATE.battleRoundIdx = 0; renderBattleTab(); }
-              else { APP_STATE.activeBatchBattles = null; renderBattleTab(); }
-            } }, APP_STATE.battleStepIdx + 1 < list.length ? '➡️ 進入下一戰' : '📋 查看完整戰果卡') : null
-          ])
-        ]);
-        setMount('appContainer', stage);
-        return;
-      }
-
-      // 3. 初畫面：最近 10 筆戰報選單 ＋ 直式完整戰果資訊卡（已移除頂部男女與動畫開關鈕）
-      const hist = APP_STATE.battleHistory || [];
-      if (hist.length === 0) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:30px 14px;color:#64748B;' }, '⚔️ 尚未有戰鬥紀錄，快去「⚡ 能量」完成家事出戰打怪吧！')); return; }
-      const tabs = hist.map(function (h, i) { return el('button', { type: 'button', className: 'btn btn-sm ' + (i === APP_STATE.expandedReportIdx ? 'btn-teal' : 'btn-slate'), style: 'margin:2px;', onclick: function () { APP_STATE.expandedReportIdx = i; renderBattleTab(); } }, '[第' + (i + 1) + '戰] ' + h.choreName); });
-const cur = hist[APP_STATE.expandedReportIdx] || hist.slice(0, 1).shift();
-const lootText = (cur.lootItemsList && cur.lootItemsList.length > 0) ? cur.lootItemsList.map(function (x) { return x.text; }).join('、') : '無實體物品掉落';
-const rNodes = (cur.roundsLog || []).map(function (r) { return el('div', { style: 'font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;' }, 'R' + r.round + '：' + r.atkText + ' ｜ ' + r.defText); });
       setMount('appContainer', [
-        el('div', { className: 'card' }, [
-          el('div', { className: 'card-title' }, [
-            el('span', null, '🗂️ 最近 10 筆戰報切換'),
-            el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () {
-              APP_STATE.battleHistory = []; APP_STATE.expandedReportIdx = 0;
-              try { localStorage.removeItem('V8_BATTLES_' + APP_STATE.groupId); } catch (e) {}
-              showToast('🗑️ 已清空本機舊戰報紀錄！'); renderBattleTab();
-            } }, '🗑️ 清空舊戰報')
-          ]),
-          el('div', null, tabs)
-        ]),
- 
-el('div', { className: 'card', style: 'border-color:#0D9488;' }, [
-el('div', { className: 'card-title' }, [el('span', null, cur.killed ? '🏆 怪物討伐大捷' : '💨 怪獸負傷撤退'), el('span', { style: 'color:#0F766E;' }, '+' + cur.mins + ' 分')]),
-el('div', { style: 'font-size:14px;font-weight:800;margin-bottom:6px;' }, '🧺 任務：' + cur.choreName + '（✨ +' + cur.earnedExp + ' EXP）'),
-cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-weight:700;' }, '⚠️ 本次為純計工時紀錄') : el('div', null, [
-el('div', { style: 'background:#F8FAFC;padding:10px;border-radius:10px;font-size:13px;line-height:1.6;' }, [
-el('div', null, '👾 遭遇對手：' + cur.monsterName + '（總傷 -' + cur.dealtDamage + ' HP）'),
-el('div', null, '💰 獲得金幣：+' + cur.lootCoins + ' 枚（公庫 +' + cur.taxCoins + ' 枚）'),
-el('div', null, '🎁 戰利品：' + lootText),
-el('div', null, '❤️ 戰後生命：' + cur.memberHpAfter + ' HP（累計承傷 -' + cur.counterDamage + '）')
-]),
-el('div', { style: 'margin-top:8px;' }, rNodes),
-el('button', { className: 'btn btn-indigo', onclick: function () { APP_STATE.prefs.combatMode = 'auto'; APP_STATE.activeBatchBattles = [cur]; APP_STATE.battleStepIdx = 0; APP_STATE.battleRoundIdx = 0; renderBattleTab(); } }, '🎬 重播本場戰鬥動畫')
-])
-])
-]);
-}
-function openBattleSupplyModal() {
-openCenterModal([
-el('div', { style: 'font-size:16px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '🧪 戰中快捷補給（嚴守治癒藥水禁自飲鐵律）'),
-el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'use_item_batch', itemType: 'mp', qty: 1 }).then(function () { if (APP_STATE.manualSim) { APP_STATE.manualSim.simMp += 20; renderBattleTab(); } }); } }, '💙 飲用 1 瓶魔力藥水 (+20 MP)'),
-el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'use_item_batch', itemType: 'stamina', qty: 1 }); } }, '☕ 飲用 1 瓶精力咖啡 (+20 精力)'),
-el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 返回戰鬥')
-]);
-}
+        personalCard,
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式')]),
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🎯 團隊低消與倍率'), el('div', { style: 'font-size:11px;color:#64748B;' }, '左欄：每週低消(分) ｜ 右欄：經驗倍率')].concat(rows, [el('button', { className: 'btn btn-teal', onclick: function () {
+          const updates = [];
+          document.querySelectorAll('.adm-quota-input').forEach(function (qEl) { const uid = qEl.getAttribute('data-uid'), mEl = document.querySelector('.adm-mult-input[data-uid="' + uid + '"]'); updates.push({ userId: uid, quota: parseFloat(qEl.value) || 0, mult: mEl ? (parseFloat(mEl.value) || 1) : 1 }); });
+          openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 儲存團隊低消與倍率・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '首改享 1 次免費，超出後修改低消扣 100 金、修改倍率扣 200 金，確定儲存嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_save_members', updates: updates }); } }, '✅ 再次確認儲存'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+        } }, '✅ 確認儲存團隊低消與倍率')])),
+        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏛️ 公庫入帳比率（5%～30%）'), taxInp, el('button', { className: 'btn btn-indigo', onclick: function () {
+          const taxRate = Math.min(0.30, Math.max(0.05, (parseFloat(taxInp.value) || 10) / 100));
+          openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 儲存公庫入帳比率・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '首改享 1 次免費，超出後每次修改扣除 100 金幣，確定儲存為 ' + Math.round(taxRate * 100) + '% 嗎？'), el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_save_tax', taxRate: taxRate }); } }, '✅ 再次確認儲存'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+        } }, '✅ 確認儲存公庫入帳比率')])
+      ]);
+    }
 
-     function renderBagAndCharacterTab() {
-   const mem = APP_STATE.data.member, st = mem.status || {}, bag = (mem.inventory && mem.inventory.bag) || [], maxSlots = st.bag_slots || 6, lv = (mem.levelInfo && mem.levelInfo.level) || 1;
-   const stats = st.stats || { str: 5, vit: 5, int: 5, agi: 5, luk: 5 }, availPts = st.stat_pts || 0, draftUsed = Object.values(APP_STATE.statDraft).reduce(function (a, b) { return a + b; }, 0), remPts = Math.max(0, availPts - draftUsed);
-   const statMeta = [{ k: 'str', label: '💪 力量 STR', desc: '物理職業基礎攻擊加成（每點 +0.36%）。' }, { k: 'vit', label: '🛡️ 體質 VIT', desc: '提升物理防禦減傷點數與升級 Max HP/精力上限。' }, { k: 'int', label: '🔮 智力 INT', desc: '提升法術傷害、治療量、魔防點數與升級 Max MP。' }, { k: 'agi', label: '🍃 敏捷 AGI', desc: '提升暴擊/閃避/格擋機能點數與命中積分。' }, { k: 'luk', label: '🍀 幸運 LUK', desc: '提升打怪金幣與黃金寶箱怪遭遇率。' }];
-   const statsRows = statMeta.map(function (sm) {
-     const curVal = (stats[sm.k] || 5) + (APP_STATE.statDraft[sm.k] || 0);
-     const ctrl = (lv >= 10 && availPts > 0) ? el('div', { style: 'display:flex;align-items:center;gap:6px;' }, [
-       el('button', { type: 'button', className: 'btn btn-sm btn-slate', style: 'padding:3px 9px;', onclick: function () { if ((APP_STATE.statDraft[sm.k] || 0) > 0) { APP_STATE.statDraft[sm.k]--; renderBagAndCharacterTab(); } } }, '－'),
-       el('span', { style: 'font-weight:800;min-width:24px;text-align:center;' }, String(curVal)),
-       el('button', { type: 'button', className: 'btn btn-sm btn-teal', style: 'padding:3px 9px;', onclick: function () { if (draftUsed < availPts) { APP_STATE.statDraft[sm.k] = (APP_STATE.statDraft[sm.k] || 0) + 1; renderBagAndCharacterTab(); } } }, '＋')
-     ]) : el('span', { style: 'font-weight:800;' }, String(curVal));
-     return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #F1F5F9;' }, [
-       el('span', { style: 'font-weight:800;cursor:pointer;text-decoration:underline dotted;', onclick: function () { openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#4F46E5;margin-bottom:8px;' }, sm.label), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, sm.desc), el('button', { className: 'btn btn-teal', onclick: closeCenterModal }, '我知道了')]); } }, sm.label + ' ℹ️'), ctrl
-     ]);
-   });
-   const commitBtn = (lv >= 10 && availPts > 0) ? el('button', { className: 'btn btn-indigo', disabled: draftUsed <= 0, onclick: function () {
-     const snapDraft = Object.assign({}, APP_STATE.statDraft);
-     openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 屬性配點・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確認後屬性點數將永久不可逆寫入角色數值！確定要分配嗎？'), el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'allocate_stat_pts', addStats: snapDraft }).then(function () { APP_STATE.statDraft = { str: 0, vit: 0, int: 0, agi: 0, luk: 0 }; }); } }, '✅ 再次確認・永久配點'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')]);
-   } }, '✨ 確認分配屬性點數（已配 ' + draftUsed + '/' + availPts + ' 點）') : null;
-
-   const bagCells = [];
-   for (let i = 0; i < maxSlots; i++) {
-     const it = bag[i];
-     if (!it) { bagCells.push(el('div', { className: 'bag-cell' })); continue; }
-     const n = String(it.name || '');
-     const iconNode = (it.type === 'consumable' && (n.indexOf('治癒') !== -1 || n.indexOf('魔力') !== -1))
-       ? el('div', { className: 'icon-box' }, [el('div', { className: 'vial-cork' }), el('div', { className: 'vial-rim' }), el('div', { className: 'vial-tube' }, el('div', { className: n.indexOf('治癒') !== -1 ? 'vial-liq-red' : 'vial-liq-blue' }))])
-       : el('div', { className: 'icon-box', style: 'font-size:24px;' }, it.type === 'equip' ? '⚔️' : (n.indexOf('咖啡') !== -1 ? '☕' : '💎'));
-     bagCells.push(el('div', { className: 'bag-cell tier-' + (it.tier || 'white'), onclick: function () {
-       if (it.type === 'consumable') { if (it.heal > 0) return openBatchPotionModal('feed', ''); if (it.mp > 0) return openBatchPotionModal('mp', ''); if (it.stamina > 0) return openBatchPotionModal('stamina', ''); }
-       if (it.type === 'equip') { openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '⚔️ 穿戴裝備・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確定要穿戴【' + it.name + '】嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'equip_item', bagIdx: i }); } }, '✅ 確認穿戴'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]); return; }
-       showToast('💎 【' + it.name + '】x' + (it.qty || 1));
-     } }, [iconNode, el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, n), el('div', { style: 'font-size:12px;font-weight:800;' }, it.type === 'equip' ? ('+' + (it.bonus || 0)) : ('x' + (it.qty || 1)))]));
-   }
-
-   const shelfCards = (APP_STATE.data.shopShelf || []).map(function (s) {
-     const qtyInp = el('input', { type: 'number', min: '1', max: '99', value: '1', style: 'width:36px;height:26px;text-align:center;border:1px solid #0D9488;border-radius:6px;font-size:13px;font-weight:800;' });
-     const buyBtn = el('button', { className: 'btn btn-teal btn-sm', style: 'margin-top:6px;width:100%;', onclick: function () { callLiffPostApi({ action: 'buy_item', shelfId: s.shelfId, qty: Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)) }, buyBtn); } }, '🪙 ' + s.price + ' 金');
-     const syncP = function () { const v = Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)); qtyInp.value = v; buyBtn.textContent = '🪙 ' + (s.price * v) + ' 金'; };
-     qtyInp.oninput = syncP;
-     return el('div', { style: 'border:1.5px solid #0D9488;border-radius:10px;padding:8px 6px;text-align:center;background:#F0FDFA;' }, [
-       el('div', { style: 'font-size:13px;font-weight:800;' }, s.displayName),
-       el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:3px;margin-top:6px;' }, [
-         el('button', { type: 'button', style: 'width:24px;height:26px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); syncP(); } }, '－'),
-         qtyInp,
-         el('button', { type: 'button', style: 'width:24px;height:26px;border:1px solid #94A3B8;border-radius:6px;background:#FFF;font-weight:800;', onclick: function () { qtyInp.value = Math.min(99, (parseInt(qtyInp.value, 10) || 1) + 1); syncP(); } }, '＋')
-       ]), buyBtn
-     ]);
-   });
-
-   setMount('appContainer', [
-     Math.floor(st.hp || 0) < 50 ? el('button', { className: 'btn btn-red', style: 'margin-bottom:10px;', onclick: function () { callLiffPostApi({ action: 'sos_help' }, this); } }, '🆘 血量過低・向群組夥伴求救') : null,
-     el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '📊 角色五維屬性'), el('span', { style: 'font-size:12px;color:#4F46E5;' }, lv >= 10 ? ('剩餘點數：' + remPts) : 'Lv.10 解鎖配點')])].concat(statsRows, [commitBtn])),
-     el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, (maxSlots >= 12 ? '🎒 隨身背包' : '👛 隨身物品') + ' (' + bag.length + '/' + maxSlots + '格)'), el('span', { style: 'font-size:11px;color:#64748B;' }, '點擊可批量飲用或穿戴')]), el('div', { className: 'bag-grid' }, bagCells)]),
-     el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '🏪 家園金幣補給商店'), el('span', { style: 'font-size:12px;color:#059669;' }, '持有 ' + (st.coins || 0) + ' 金')]), el('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;' }, shelfCards)]),
-     el('div', { className: 'card' }, [
-       el('div', { className: 'card-title' }, '📜 我的近期紀錄與休假'),
-       el('button', { className: 'btn btn-indigo', onclick: openRecentRecordsModal }, '📜 查詢我的近期紀錄（15筆・誤點撤銷）'),
-       el('button', { className: 'btn ' + (st.on_leave ? 'btn-green' : 'btn-slate'), onclick: function () { callLiffPostApi({ action: st.on_leave ? 'leave_end' : 'leave_apply' }, this); } }, st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式')
-     ])
-   ]);
- }
-
- function openBatchPotionModal(mode, preTargetUid) {
-   const mem = APP_STATE.data.member, bag = (mem.inventory && mem.inventory.bag) || [];
-   const stock = bag.reduce(function (s, it) { if (it.type !== 'consumable') return s; if (mode === 'feed' && it.heal > 0) return s + (it.qty || 1); if (mode === 'mp' && it.mp > 0) return s + (it.qty || 1); if (mode === 'stamina' && it.stamina > 0) return s + (it.qty || 1); return s; }, 0);
-   if (stock <= 0) return showToast('🎒 背包裡沒有對應的藥水庫存喔！');
-   const allies = (APP_STATE.data.members || []).filter(function (m) { return m.userId !== APP_STATE.userId; });
-   const targetSel = mode === 'feed' ? el('select', { className: 'form-select' }, allies.map(function (a) { return el('option', { value: a.userId, selected: a.userId === preTargetUid }, a.name + '（HP ' + a.hp + '）'); })) : null;
-   const st = mem.status || {}, deficit = mode === 'mp' ? Math.max(0, (st.max_mp || 100) - Math.floor(st.mp || 0)) : (mode === 'stamina' ? Math.max(0, (st.max_stamina || 100) - Math.floor(st.stamina || 0)) : 40);
-   const maxNeed = Math.min(stock, Math.max(1, Math.ceil(deficit / 20)));
-const qtyInp = el('input', { type: 'number', min: '1', max: String(stock), value: '1', style: 'width:64px;height:36px;text-align:center;font-size:16px;font-weight:800;border:1.5px solid #0D9488;border-radius:8px;' });
-openCenterModal([
-el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '🧪 批量使用藥水（庫存 ' + stock + ' 瓶）'),
-targetSel,
-el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;' }, [
-el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); } }, '－'),
-qtyInp,
-el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.min(stock, (parseInt(qtyInp.value, 10) || 1) + 1); } }, '＋'),
-el('button', { type: 'button', className: 'btn btn-sm btn-amber', onclick: function () { qtyInp.value = maxNeed; } }, 'MAX 智慧補滿')
-]),
-el('button', { className: 'btn btn-green', onclick: function () { const q = Math.max(1, parseInt(qtyInp.value, 10) || 1); const tUid = targetSel ? targetSel.value : ''; closeCenterModal(); if (mode === 'feed') callLiffPostApi({ action: 'feed_potion_batch', targetUid: tUid, qty: q }); else callLiffPostApi({ action: 'use_item_batch', itemType: mode, qty: q }); } }, '✅ 確認使用'),
-el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
-]);
-}
-async function openRecentRecordsModal() {
-openCenterModal(el('div', { style: 'text-align:center;padding:20px;font-weight:700;' }, '⏳ 正在讀取最近 15 筆紀錄...'));
-const res = await fetch(GAS_API_URL + '?api=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'get_recent_records', groupId: APP_STATE.groupId, userId: APP_STATE.userId }) });
-const json = await res.json();
-if (!json.ok) { closeCenterModal(); return showToast('⚠️ 讀取紀錄失敗'); }
-const listNodes = (json.records || []).map(function (r) {
-const rightNode = r.canRevoke ? el('button', { className: 'btn btn-sm btn-red', onclick: function () {
-openCenterModal([el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 誤點撤銷・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確定要撤銷【' + r.choreName + '】嗎？系統將全額收回經驗值、金幣與掉落戰利品並消耗 1 次本週撤銷額度。'), el('button', { className: 'btn btn-red', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'revoke_record', rowIdx: r.rowIdx }); } }, '↩️ 再次確認・立即撤銷'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')]);
-} }, '↩️ 撤銷') : el('span', { style: 'font-size:11px;color:#94A3B8;' }, '已鎖定');
-return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #E2E8F0;font-size:13px;' }, [el('div', null, [el('strong', null, r.choreName + ' (+' + r.mins + '分)'), el('div', { style: 'font-size:11px;color:#64748B;' }, r.timeStr)]), rightNode]);
-});
-openCenterModal([
-el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:6px;' }, '📜 我的近期紀錄（本週剩餘撤銷：' + json.remainRevoke + '/3 次）'),
-el('div', { style: 'max-height:300px;overflow-y:auto;' }, listNodes.length ? listNodes : el('div', { style: 'text-align:center;color:#64748B;padding:14px;' }, '尚無近期紀錄')),
-el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 關閉視窗')
-]);
-}
-function renderBackdateTab() {
-const sel = el('select', { className: 'form-select' }, (APP_STATE.data.chores || []).map(function (c) { return el('option', { value: c.name }, c.name + '（+' + c.mins + ' 分鐘）'); }));
-const nowIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const dtInp = el('input', { type: 'datetime-local', className: 'form-input', value: nowIso, max: nowIso });
-setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '📝 申請暖心補登（限當週・每週上限 3 次）'), sel, dtInp, el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'submit_backdate', choreName: sel.value, targetDateStr: dtInp.value }, this); } }, '🌸 送出暖心補登申請')]));
-}
-function renderAuditTab() {
-const audits = APP_STATE.data.audits || [], canWitness = (['設計者', '管理者', '有權限'].indexOf(APP_STATE.data.member.role || '') !== -1);
-if (audits.length === 0) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:28px;' }, '🎉 目前沒有等待見證的補登申請喔！')); return; }
-setMount('appContainer', audits.map(function (a) {
-return el('div', { className: 'card' }, [el('div', { className: 'card-title' }, [el('span', null, '👤 ' + a.applicant), el('span', null, '+' + a.mins + ' 分')]), el('div', null, '🧺 ' + a.choreName + '（' + a.actDate + '）'), canWitness ? el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'approve_backdate', reqId: a.reqId }, this); } }, '💗 感謝守護・一鍵蓋章') : el('div', { style: 'font-size:12px;color:#64748B;margin-top:6px;' }, '🔒 需具見證權限的夥伴蓋章')]);
-}));
-}
-function renderAddChoreTab() {
-const freqs = ['隨時', '天天', '平日', '假日', '收運日', '每週', '雙週', '每月', '每季', '半年', '每年', '農曆年前'];
-const nInp = el('input', { type: 'text', maxlength: '10', placeholder: '家事名稱（2～10字）', className: 'form-input' });
-const mInp = el('input', { type: 'number', min: '5', max: '60', value: '15', className: 'form-input' });
-const fSel = el('select', { className: 'form-select' }, freqs.map(function (f) { return el('option', { value: f }, f); }));
-const cInp = el('input', { type: 'text', maxlength: '8', value: '廚房餐飲', className: 'form-input' });
-setMount('appContainer', el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '➕ 新增家事項目（工時 5～60 分鐘）'), nInp, mInp, fSel, cInp, el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'add_chore', name: nInp.value.trim(), mins: parseInt(mInp.value, 10) || 0, freq: fSel.value, cat: cInp.value.trim() }, this); } }, '🎉 確認新增家事項目')]));
-}
-function renderAdminTab() {
-const isManager = (['設計者', '管理者'].indexOf(APP_STATE.data.member.role || '') !== -1);
-if (!isManager) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:28px;' }, '🔒 此頁面僅限「管理者」權限操作喔！')); return; }
-const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
-const taxInp = el('input', { type: 'number', min: '5', max: '30', step: '5', value: String(curTax), className: 'form-input' });
-const rows = (APP_STATE.data.members || []).map(function (m) {
-const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' });
-const mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
-return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:8px 0;' }, [el('div', { style: 'font-weight:800;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, [qInp, mInp])]);
-});
-setMount('appContainer', [
-el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式')]),
-el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '⚙️ 團隊低消、倍率與公庫比率'), taxInp].concat(rows, [el('button', { className: 'btn btn-teal', onclick: function () {
-const taxRate = Math.min(0.30, Math.max(0.05, (parseFloat(taxInp.value) || 10) / 100)), updates = [];
-document.querySelectorAll('.adm-quota-input').forEach(function (qEl) { const uid = qEl.getAttribute('data-uid'), mEl = document.querySelector('.adm-mult-input[data-uid="' + uid + '"]'); updates.push({ userId: uid, quota: parseFloat(qEl.value) || 0, mult: mEl ? (parseFloat(mEl.value) || 1) : 1 }); });
-callLiffPostApi({ action: 'admin_batch_save', taxRate: taxRate, updates: updates }, this);
-} }, '✅ 儲存全部管理者設定')]))
-]);
-}
-window.addEventListener('DOMContentLoaded', initLiffApp);
+    async function initLiffApp() {
+      preloadMonsterImages();
+      const loadSdk = function () { return new Promise(function (res, rej) { if (typeof window.liff !== 'undefined') return res(); const s = document.createElement('script'); s.src = ['https:/', 'static.line-scdn.net', 'liff/edge/2/sdk.js'].join('/'); s.onload = res; s.onerror = rej; document.head.appendChild(s); }); };
+      const urlP = new URLSearchParams(window.location.search);
+      const gid = urlP.get('gid') || localStorage.getItem('V8_LIFF_GID') || '';
+      const tab = urlP.get('tab') || localStorage.getItem('V8_LIFF_TAB') || 'status';
+      if (gid) localStorage.setItem('V8_LIFF_GID', gid); if (tab) localStorage.setItem('V8_LIFF_TAB', tab);
+      APP_STATE.groupId = gid; APP_STATE.currentTab = tab;
+      if (gid) { try { APP_STATE.battleHistory = JSON.parse(localStorage.getItem('V8_BATTLES_' + gid) || '[]'); const snap = JSON.parse(localStorage.getItem('V8_LIFF_SNAP_' + gid) || 'null'); if (snap && snap.ok) applyDashboardSnapshot(snap); } catch (e) {} }
+      try {
+        await loadSdk(); await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) { liff.login({ redirectUri: window.location.href }); return; }
+        localStorage.removeItem('V8_LIFF_GID'); localStorage.removeItem('V8_LIFF_TAB');
+        APP_STATE.isInClient = liff.isInClient();
+        if (!APP_STATE.isInClient) document.getElementById('pcBanner').style.display = 'block';
+        const prof = await liff.getProfile();
+        APP_STATE.userId = prof.userId; APP_STATE.userPic = prof.pictureUrl || '';
+        if (!APP_STATE.groupId) { setMount('appContainer', el('div', { className: 'card' }, '⚠️ 請從 LINE 群組輸入「選單」並點擊按鈕開啟喔！')); return; }
+        await reloadDashboardData();
+      } catch (err) { if (!APP_STATE.data) setMount('appContainer', el('div', { className: 'card' }, '⚠️ 連線異常：' + err.message)); }
+    }
+    window.addEventListener('DOMContentLoaded', initLiffApp);
   </script>
 </body>
 </html>
+    
