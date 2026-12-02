@@ -182,6 +182,7 @@
     function switchTab(tabId) {
       clearTimeout(APP_STATE.autoTimer);
       APP_STATE.currentTab = tabId;
+      if (tabId !== 'forge') APP_STATE.craftTargetItem = null;
       if (['likes', 'members', 'audit', 'admin'].indexOf(tabId) !== -1) markTabSeen(tabId);
       renderNavDock();
       if (tabId === 'status') renderStatusTab();
@@ -238,7 +239,8 @@
         ? el('img', { src: APP_STATE.userPic, style: 'width:50px;height:50px;border-radius:50%;border:2px solid #FDE68A;object-fit:cover;' })
         : el('div', { style: 'width:50px;height:50px;border-radius:50%;background:#0F766E;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid #FDE68A;' }, '🛡️');
       const stats = st.stats || { str: 5, vit: 5, int: 5, agi: 5, luk: 5 }, availPts = st.stat_pts || 0, draftUsed = Object.values(APP_STATE.statDraft).reduce(function (a, b) { return a + b; }, 0);
-      const allocRows = (lvInfo.level >= 10 && availPts > 0) ? ['str', 'vit', 'int', 'agi', 'luk'].map(function (k) {
+      const isGodSt = (mem.role === '設計者' && Boolean(st.god_test_mode));
+      const allocRows = ((lvInfo.level >= 10 || isGodSt) && availPts > 0) ? ['str', 'vit', 'int', 'agi', 'luk'].map(function (k) {
         const mapN = { str: '💪 力量', vit: '🛡️ 體質', int: '🔮 智力', agi: '🍃 敏捷', luk: '🍀 幸運' };
         return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:4px 0;' }, [
           el('span', { style: 'font-weight:800;font-size:13px;' }, mapN[k] + '：' + ((stats[k] || 5) + (APP_STATE.statDraft[k] || 0))),
@@ -619,6 +621,24 @@
       ]);
     }
 
+    function getEquipVisualIcon(item) {
+      const n = String((item && item.name) || '');
+      if (n.indexOf('短劍') !== -1 || n.indexOf('聖劍') !== -1) return '🗡️';
+      if (n.indexOf('長劍') !== -1 || n.indexOf('短刃') !== -1) return '⚔️';
+      if (n.indexOf('長弓') !== -1 || n.indexOf('弓') !== -1) return '🏹';
+      if (n.indexOf('法杖') !== -1 || n.indexOf('雙杖') !== -1 || n.indexOf('長棍') !== -1) return '🪄';
+      if (n.indexOf('盾') !== -1) return '🛡️';
+      if (n.indexOf('頭') !== -1 || n.indexOf('盔') !== -1) return '🪖';
+      if (n.indexOf('甲') !== -1) return '🦺';
+      if (n.indexOf('斗篷') !== -1) return '🧣';
+      if (n.indexOf('手套') !== -1) return '🧤';
+      if (n.indexOf('靴') !== -1) return '👢';
+      if (n.indexOf('內衣') !== -1) return '👕';
+      if (n.indexOf('戒') !== -1) return '💍';
+      if (n.indexOf('項鍊') !== -1 || n.indexOf('徽章') !== -1) return '📿';
+      return (item && item.category === 'weapon') ? '⚔️' : '🛡️';
+    }
+
     function renderForgeTab() {
       const mem = APP_STATE.data.member, st = mem.status || {}, isGod = (mem.role === '設計者' && Boolean(st.god_test_mode));
       const lv = (mem.levelInfo && mem.levelInfo.level) || 1, job = st.job || '見習守護者';
@@ -662,8 +682,9 @@
 
         setMount('appContainer', [topSwitch, el('div', { className: 'card', style: 'display:flex;gap:10px;min-height:330px;padding:12px;' }, [
           el('div', { style: 'flex:2;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;' }, [
-            el('div', { style: 'font-size:64px;line-height:1.1;' }, '🪨'),
-            el('div', { style: 'font-size:16px;font-weight:900;color:#0F172A;margin-top:8px;' }, target.name),
+            el('div', { style: 'font-size:56px;line-height:1.1;' }, '🪨'),
+            el('div', { style: 'font-size:28px;margin-top:4px;' }, getEquipVisualIcon(target)),
+            el('div', { style: 'font-size:16px;font-weight:900;color:#0F172A;margin-top:6px;' }, target.name),
             el('div', { style: 'font-size:12px;font-weight:800;color:#0D9488;margin-top:4px;' }, '部位：' + target.slot + '（基礎 +' + target.bonus + '）'),
             el('div', { style: 'font-size:12px;font-weight:800;color:#B45309;margin-top:6px;' }, '成功率：' + ratePct + '%'),
             el('div', { style: 'font-size:11px;font-weight:700;color:' + (vitalOk ? '#475569' : '#DC2626') + ';margin-top:3px;' }, '消耗：' + vCost + ' HP / ' + vCost + ' MP / ' + vCost + ' 精力')
@@ -698,37 +719,40 @@
       }
 
       const openJobFilterModal = function (catType) {
-        const opts = ['全部職業', '全職通用', '戰士系', '遊俠刺客', '法師牧師'];
+        const opts = ['全部職業', '見習守護者', '全職通用', '戰士系', '遊俠刺客', '法師牧師'];
         openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:10px;' }, '🎯 選擇篩選職業分類')].concat(opts.map(function (op) {
           return el('button', { className: 'btn btn-teal', onclick: function () { if (catType === 'weapon') APP_STATE.craftWeaponJob = op; else APP_STATE.craftArmorJob = op; closeCenterModal(); renderForgeTab(); } }, op);
         }), [el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]));
       };
 
-      const renderTierSection = function (title, catType, curJobFilter, iconEmoji) {
+      const renderTierSection = function (title, catType, curJobFilter) {
         const items = catalog.filter(function (it) {
           if (it.category !== catType) return false;
           if (curJobFilter === '全部職業') return true;
+          if (curJobFilter === '見習守護者') return (it.tier === 'white' && it.jobLimit === '全職通用');
           return it.jobLimit === curJobFilter || it.jobLimit === '全職通用';
         });
-const gridNodes = items.length === 0
-? [el('div', { style: 'grid-column:span 3;text-align:center;color:#64748B;font-size:12px;padding:12px;' }, '目前等級與篩選下無可打造項目')]
-: items.map(function (it) {
-return el('button', { type: 'button', className: 'bag-cell tier-' + (it.tier || 'white'), style: 'width:100%;height:88px;', onclick: function () { APP_STATE.craftTargetItem = it; renderForgeTab(); } }, [
-el('div', { style: 'font-size:22px;' }, iconEmoji),
-el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, it.name),
-el('div', { style: 'font-size:10px;opacity:0.85;' }, it.jobLimit)
-]);
-});
-return el('div', { className: 'card', style: 'padding:10px;' }, [
-el('div', { className: 'card-title' }, [
-el('span', null, title),
-el('button', { type: 'button', className: 'btn btn-sm btn-indigo', onclick: function () { openJobFilterModal(catType); } }, '職業：' + curJobFilter)
-]),
-el('div', { className: 'bag-grid' }, gridNodes)
-]);
-};
-setMount('appContainer', [topSwitch, renderTierSection('⚔️ 武器', 'weapon', APP_STATE.craftWeaponJob, '⚔️'), renderTierSection('🛡️ 防具', 'armor', APP_STATE.craftArmorJob, '🛡️')]);
-}
+        const gridNodes = items.length === 0
+          ? [el('div', { style: 'grid-column:span 3;text-align:center;color:#64748B;font-size:12px;padding:12px;' }, '目前等級與篩選下無可打造項目')]
+          : items.map(function (it) {
+              return el('div', { className: 'bag-cell tier-' + (it.tier || 'white'), style: 'height:88px;', onclick: function () { APP_STATE.craftTargetItem = it; renderForgeTab(); } }, [
+                el('div', { style: 'font-size:24px;' }, getEquipVisualIcon(it)),
+                el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, it.name),
+                el('div', { style: 'font-size:10px;opacity:0.85;' }, it.tier === 'white' && it.jobLimit === '全職通用' ? '見習/通用' : it.jobLimit)
+              ]);
+            });
+        return el('div', { className: 'card', style: 'padding:10px;' }, [
+          el('div', { className: 'card-title' }, [
+            el('span', null, title),
+            el('button', { type: 'button', className: 'btn btn-sm btn-indigo', onclick: function () { openJobFilterModal(catType); } }, '職業：' + curJobFilter)
+          ]),
+          el('div', { className: 'bag-grid' }, gridNodes)
+        ]);
+      };
+
+      setMount('appContainer', [topSwitch, renderTierSection('⚔️ 武器', 'weapon', APP_STATE.craftWeaponJob), renderTierSection('🛡️ 防具', 'armor', APP_STATE.craftArmorJob)]);
+    }   
+    
 function renderAdminTab() {
 const mem = APP_STATE.data.member, st = mem.status || {}, isManager = (['設計者', '管理者'].indexOf(mem.role || '') !== -1);
 const isDesigner = (mem.role === '設計者'), isGod = Boolean(st.god_test_mode);
