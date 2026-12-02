@@ -77,8 +77,9 @@
       { id: 'bag', icon: '🎒', label: '背包' }, { id: 'shop', icon: '🏪', label: '商店' },
       { id: 'battle', icon: '⚔️', label: '戰報' }, { id: 'members', icon: '👥', label: '成員' },
       { id: 'likes', icon: '👏', label: '點讚' }, { id: 'energy', icon: '⚡', label: '能量', snap: true },
-      { id: 'backdate', icon: '📝', label: '補登' }, { id: 'audit', icon: '🔍', label: '見證' },
-      { id: 'add_chore', icon: '➕', label: '新增' }, { id: 'admin', icon: '⚙️', label: '設定' }
+      { id: 'forge', icon: '🔨', label: '鍛造' }, { id: 'backdate', icon: '📝', label: '補登' },
+      { id: 'audit', icon: '🔍', label: '見證' }, { id: 'add_chore', icon: '➕', label: '新增' },
+      { id: 'admin', icon: '⚙️', label: '設定' }
     ];
     const EQUIP_SLOTS_LEFT = ['頭盔', '左耳環', '項鍊', '盔甲', '手套', '主手武器', '靴子'];
     const EQUIP_SLOTS_RIGHT = ['斗篷', '右耳環', '飾品徽章', '左手戒', '右手戒', '副手盾牌', '內衣'];
@@ -86,6 +87,7 @@
     const APP_STATE = {
       groupId: '', userId: '', userPic: '', currentTab: 'status', isInClient: false, data: null,
       selectedChores: [], statDraft: { str: 0, vit: 0, int: 0, agi: 0, luk: 0 },
+      forgeSubTab: 'enhance', craftWeaponJob: '全部職業', craftArmorJob: '全部職業', craftTargetItem: null,
       prefs: { combatMode: localStorage.getItem('V8_PREF_MODE') || 'auto', useAura: localStorage.getItem('V8_PREF_AURA') === '1', activeSkill: localStorage.getItem('V8_PREF_SKILL') || 'none' },
       battleHistory: [], activeBatchBattles: null, battleStepIdx: 0, battleRoundIdx: 0, autoTimer: null, pouchOpened: false, expandedReportIdx: 0, manualSim: null
     };
@@ -190,6 +192,7 @@
       else if (tabId === 'members') renderMembersTab();
       else if (tabId === 'likes') renderLikesTab();
       else if (tabId === 'energy') renderEnergyTab();
+      else if (tabId === 'forge') renderForgeTab();
       else if (tabId === 'backdate') renderBackdateTab();
       else if (tabId === 'audit') renderAuditTab();
       else if (tabId === 'add_chore') renderAddChoreTab();
@@ -616,37 +619,154 @@
       ]);
     }
 
-    function renderAdminTab() {
-      const mem = APP_STATE.data.member, st = mem.status || {}, isManager = (['設計者', '管理者'].indexOf(mem.role || '') !== -1);
-      const personalCard = el('div', { className: 'card' }, [
-        el('div', { className: 'card-title' }, '📜 我的近期紀錄與休假'),
-        el('button', { className: 'btn btn-indigo', style: 'line-height:1.35;', onclick: openRecentRecordsModal }, [el('div', null, '查詢我的近期紀錄'), el('div', { style: 'font-size:12px;font-weight:700;' }, '(誤點撤銷)')]),
-        el('button', { className: 'btn ' + (st.on_leave ? 'btn-green' : 'btn-slate'), onclick: function () { callLiffPostApi({ action: st.on_leave ? 'leave_end' : 'leave_apply' }, this); } }, st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式')
-      ]);
-      if (!isManager) { setMount('appContainer', [personalCard]); return; }
+    function renderForgeTab() {
+      const mem = APP_STATE.data.member, st = mem.status || {}, isGod = (mem.role === '設計者' && Boolean(st.god_test_mode));
+      const lv = (mem.levelInfo && mem.levelInfo.level) || 1, job = st.job || '見習守護者';
+      const isEnhance = (APP_STATE.forgeSubTab !== 'craft');
 
-      const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
-      const rows = (APP_STATE.data.members || []).map(function (m) {
-        const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' });
-        const mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
-        return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:6px 0;' }, [el('div', { style: 'font-weight:800;font-size:13px;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, [qInp, mInp])]);
+      const topSwitch = el('div', { className: 'card', style: 'padding:8px;margin-bottom:10px;' }, el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, [
+        el('button', { type: 'button', className: 'btn btn-sm ' + (isEnhance ? 'btn-indigo' : 'btn-slate'), style: 'width:100%;padding:9px;font-size:14px;', onclick: function () { APP_STATE.forgeSubTab = 'enhance'; APP_STATE.craftTargetItem = null; renderForgeTab(); } }, '⚒️ 強化裝備'),
+        el('button', { type: 'button', className: 'btn btn-sm ' + (!isEnhance ? 'btn-amber' : 'btn-slate'), style: 'width:100%;padding:9px;font-size:14px;', onclick: function () { APP_STATE.forgeSubTab = 'craft'; APP_STATE.craftTargetItem = null; renderForgeTab(); } }, '🔨 打造裝備')
+      ]));
+
+      if (isEnhance) {
+        setMount('appContainer', [topSwitch, el('div', { className: 'card', style: 'text-align:center;padding:28px 14px;color:#475569;' }, '⚒️ 全職業裝備強化系統（+0 ~ +12）即將在階段 B-2 批實裝啟用！')]);
+        return;
+      }
+      if (!isGod && job.indexOf('匠師') === -1) {
+        setMount('appContainer', [topSwitch, el('div', { className: 'card', style: 'text-align:center;padding:34px 14px;font-size:16px;font-weight:800;color:#DC2626;' }, '職業不符，無法打造裝備！')]);
+        return;
+      }
+
+      const craftTiers = APP_STATE.data.craftTiers || { white: { lv: 1, rate: 1.0, cost: 20 }, green: { lv: 10, rate: 0.60, cost: 40 }, blue: { lv: 25, rate: 0.45, cost: 60 }, purple: { lv: 35, rate: 0.30, cost: 80 } };
+      const catalog = (APP_STATE.data.itemCatalog || []).filter(function (it) {
+        const tSpec = craftTiers[it.tier];
+        return tSpec && (it.category === 'weapon' || it.category === 'armor') && (isGod || lv >= (tSpec.lv || 1));
       });
-      const taxInp = el('input', { type: 'number', min: '5', max: '30', step: '5', value: String(curTax), className: 'form-input' });
 
-      setMount('appContainer', [
-        personalCard,
-        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式')]),
-        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🎯 團隊低消與倍率'), el('div', { style: 'font-size:11px;color:#64748B;' }, '左欄：每週低消(分) ｜ 右欄：經驗倍率')].concat(rows, [el('button', { className: 'btn btn-teal', onclick: function () {
-          const updates = [];
-          document.querySelectorAll('.adm-quota-input').forEach(function (qEl) { const uid = qEl.getAttribute('data-uid'), mEl = document.querySelector('.adm-mult-input[data-uid="' + uid + '"]'); updates.push({ userId: uid, quota: parseFloat(qEl.value) || 0, mult: mEl ? (parseFloat(mEl.value) || 1) : 1 }); });
-          openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 儲存團隊低消與倍率・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '首改享 1 次免費，超出後修改低消扣 100 金、修改倍率扣 200 金，確定儲存嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_save_members', updates: updates }); } }, '✅ 再次確認儲存'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
-        } }, '✅ 確認儲存團隊低消與倍率')])),
-        el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏛️ 公庫入帳比率（5%～30%）'), taxInp, el('button', { className: 'btn btn-indigo', onclick: function () {
-          const taxRate = Math.min(0.30, Math.max(0.05, (parseFloat(taxInp.value) || 10) / 100));
-          openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 儲存公庫入帳比率・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '首改享 1 次免費，超出後每次修改扣除 100 金幣，確定儲存為 ' + Math.round(taxRate * 100) + '% 嗎？'), el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_save_tax', taxRate: taxRate }); } }, '✅ 再次確認儲存'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
-        } }, '✅ 確認儲存公庫入帳比率')])
-      ]);
-    }
+      if (APP_STATE.craftTargetItem) {
+        const target = APP_STATE.craftTargetItem, tSpec = craftTiers[target.tier] || { rate: 1.0, cost: 20 };
+        const recipe = computeClientCraftRecipe(target, tSpec), bag = (mem.inventory && mem.inventory.bag) || [];
+        let allMatOk = true;
+        const matRows = recipe.map(function (req) {
+          const owned = bag.reduce(function (s, b) { return (b.type === 'material' && b.itemId === req.itemId) ? (s + (b.qty || 1)) : s; }, 0);
+          const isEnough = isGod || (owned >= req.qty);
+          if (!isEnough) allMatOk = false;
+          return el('div', { style: 'padding:5px 0;border-bottom:1px dashed #CBD5E1;font-size:12px;' }, [
+            el('div', { style: 'font-weight:800;color:#0F172A;' }, req.name),
+            el('div', { style: 'font-weight:900;color:' + (isEnough ? '#059669' : '#DC2626') + ';' }, owned + ' / ' + req.qty)
+          ]);
+        });
+        const vCost = Number(tSpec.cost) || 20, ratePct = isGod ? 100 : Math.round((Number(tSpec.rate) || 1.0) * 100);
+        const vitalOk = isGod || (Math.floor(st.hp || 0) > vCost && Math.floor(st.mp || 0) >= vCost && Math.floor(st.stamina || 0) >= vCost);
+
+        setMount('appContainer', [topSwitch, el('div', { className: 'card', style: 'display:flex;gap:10px;min-height:330px;padding:12px;' }, [
+          el('div', { style: 'flex:2;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;' }, [
+            el('div', { style: 'font-size:64px;line-height:1.1;' }, '🪨'),
+            el('div', { style: 'font-size:16px;font-weight:900;color:#0F172A;margin-top:8px;' }, target.name),
+            el('div', { style: 'font-size:12px;font-weight:800;color:#0D9488;margin-top:4px;' }, '部位：' + target.slot + '（基礎 +' + target.bonus + '）'),
+            el('div', { style: 'font-size:12px;font-weight:800;color:#B45309;margin-top:6px;' }, '成功率：' + ratePct + '%'),
+            el('div', { style: 'font-size:11px;font-weight:700;color:' + (vitalOk ? '#475569' : '#DC2626') + ';margin-top:3px;' }, '消耗：' + vCost + ' HP / ' + vCost + ' MP / ' + vCost + ' 精力')
+          ]),
+          el('div', { style: 'flex:1;display:flex;flex-direction:column;justify-content:space-between;' }, [
+            el('div', { style: 'flex:3;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:8px;overflow-y:auto;' }, [el('div', { style: 'font-size:12px;font-weight:900;color:#0F766E;margin-bottom:4px;' }, '所需材料')].concat(matRows)),
+            el('div', { style: 'flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-top:8px;' }, [
+              el('button', { type: 'button', className: 'btn btn-sm btn-amber', style: 'width:100%;padding:8px 2px;', disabled: (!allMatOk || !vitalOk), onclick: function () {
+                openCenterModal([
+                  el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '🔨 鐵匠鋪打造・再次確認'),
+                  el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:12px;' }, '確定要花費材料與 ' + vCost + ' 點三圍打造【' + target.name + '】（成功率 ' + ratePct + '%）嗎？'),
+                  el('button', { className: 'btn btn-amber', onclick: function () {
+                    closeCenterModal();
+                    callLiffPostApi({ action: 'craft_equip', itemId: target.itemId }).then(function (res) {
+                      if (res && res.ok && res.crafted === false) {
+                        openCenterModal([
+                          el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '💨 鍛造火候未純・打造失敗'),
+                          el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:12px;' }, '【' + target.name + '】本次打造未能成形，已消耗對應鍛造材料與 ' + vCost + ' 點三圍，再接再厲！'),
+                          el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 確認關閉')
+                        ]);
+                      }
+                    });
+                  } }, '✅ 再次確認・開始打造'),
+                  el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
+                ]);
+              } }, '打造'),
+              el('button', { type: 'button', className: 'btn btn-sm btn-slate', style: 'width:100%;padding:8px 2px;', onclick: function () { APP_STATE.craftTargetItem = null; renderForgeTab(); } }, '返回')
+            ])
+          ])
+        ])]);
+        return;
+      }
+
+      const openJobFilterModal = function (catType) {
+        const opts = ['全部職業', '全職通用', '戰士系', '遊俠刺客', '法師牧師'];
+        openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:10px;' }, '🎯 選擇篩選職業分類')].concat(opts.map(function (op) {
+          return el('button', { className: 'btn btn-teal', onclick: function () { if (catType === 'weapon') APP_STATE.craftWeaponJob = op; else APP_STATE.craftArmorJob = op; closeCenterModal(); renderForgeTab(); } }, op);
+        }), [el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]));
+      };
+
+      const renderTierSection = function (title, catType, curJobFilter, iconEmoji) {
+        const items = catalog.filter(function (it) {
+          if (it.category !== catType) return false;
+          if (curJobFilter === '全部職業') return true;
+          return it.jobLimit === curJobFilter || it.jobLimit === '全職通用';
+        });
+const gridNodes = items.length === 0
+? [el('div', { style: 'grid-column:span 3;text-align:center;color:#64748B;font-size:12px;padding:12px;' }, '目前等級與篩選下無可打造項目')]
+: items.map(function (it) {
+return el('button', { type: 'button', className: 'bag-cell tier-' + (it.tier || 'white'), style: 'width:100%;height:88px;', onclick: function () { APP_STATE.craftTargetItem = it; renderForgeTab(); } }, [
+el('div', { style: 'font-size:22px;' }, iconEmoji),
+el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, it.name),
+el('div', { style: 'font-size:10px;opacity:0.85;' }, it.jobLimit)
+]);
+});
+return el('div', { className: 'card', style: 'padding:10px;' }, [
+el('div', { className: 'card-title' }, [
+el('span', null, title),
+el('button', { type: 'button', className: 'btn btn-sm btn-indigo', onclick: function () { openJobFilterModal(catType); } }, '職業：' + curJobFilter)
+]),
+el('div', { className: 'bag-grid' }, gridNodes)
+]);
+};
+setMount('appContainer', [topSwitch, renderTierSection('⚔️ 武器', 'weapon', APP_STATE.craftWeaponJob, '⚔️'), renderTierSection('🛡️ 防具', 'armor', APP_STATE.craftArmorJob, '🛡️')]);
+}
+function renderAdminTab() {
+const mem = APP_STATE.data.member, st = mem.status || {}, isManager = (['設計者', '管理者'].indexOf(mem.role || '') !== -1);
+const isDesigner = (mem.role === '設計者'), isGod = Boolean(st.god_test_mode);
+const personalCard = el('div', { className: 'card' }, [
+el('div', { className: 'card-title' }, '📜 我的近期紀錄與休假'),
+el('button', { className: 'btn btn-indigo', style: 'line-height:1.35;', onclick: openRecentRecordsModal }, [el('div', null, '查詢我的近期紀錄'), el('div', { style: 'font-size:12px;font-weight:700;' }, '(誤點撤銷)')]),
+el('button', { className: 'btn ' + (st.on_leave ? 'btn-green' : 'btn-slate'), onclick: function () { callLiffPostApi({ action: st.on_leave ? 'leave_end' : 'leave_apply' }, this); } }, st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式')
+]);
+const sandboxCard = isDesigner ? el('div', { className: 'card', style: 'border-color:#7C3AED;background:#FAF5FF;' }, [
+el('div', { className: 'card-title', style: 'color:#581C87;' }, '🛠️ 系統沙盒測試模式'),
+el('div', { style: 'font-size:12px;color:#6B21A8;margin-bottom:6px;' }, isGod ? '✅ 已開啟（全等級解鎖＋免扣資源＋操作後三圍瞬滿）' : '🔒 目前關閉中（依一般玩家正常規則運作）'),
+el('button', { className: 'btn ' + (isGod ? 'btn-red' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_god_mode' }, this); } }, isGod ? '🔒 關閉系統沙盒測試模式' : '🛠️ 開啟系統沙盒測試模式'),
+el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'grant_test_pack' }, this); } }, '📦 一鍵發放全階測試材料各 50 個＋金幣'),
+el('button', { className: 'btn btn-teal', onclick: function () { callLiffPostApi({ action: 'test_set_job', jobName: '🔨 巧手神工匠師' }, this); } }, '🔨 一鍵切換為巧手神工匠師')
+]) : null;
+if (!isManager) { setMount('appContainer', [personalCard, sandboxCard].filter(Boolean)); return; }
+const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
+const rows = (APP_STATE.data.members || []).map(function (m) {
+const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' });
+const mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
+return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:6px 0;' }, [el('div', { style: 'font-weight:800;font-size:13px;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, [qInp, mInp])]);
+});
+const taxInp = el('input', { type: 'number', min: '5', max: '30', step: '5', value: String(curTax), className: 'form-input' });
+setMount('appContainer', [
+personalCard,
+el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式')]),
+el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🎯 團隊低消與倍率'), el('div', { style: 'font-size:11px;color:#64748B;' }, '左欄：每週低消(分) ｜ 右欄：經驗倍率')].concat(rows, [el('button', { className: 'btn btn-teal', onclick: function () {
+const updates = [];
+document.querySelectorAll('.adm-quota-input').forEach(function (qEl) { const uid = qEl.getAttribute('data-uid'), mEl = document.querySelector('.adm-mult-input[data-uid="' + uid + '"]'); updates.push({ userId: uid, quota: parseFloat(qEl.value) || 0, mult: mEl ? (parseFloat(mEl.value) || 1) : 1 }); });
+openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 儲存團隊低消與倍率・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '首改享 1 次免費，超出後修改低消扣 100 金、修改倍率扣 200 金，確定儲存嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_save_members', updates: updates }); } }, '✅ 再次確認儲存'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+} }, '✅ 確認儲存團隊低消與倍率')])),
+el('div', { className: 'card' }, [el('div', { className: 'card-title' }, '🏛️ 公庫入帳比率（5%～30%）'), taxInp, el('button', { className: 'btn btn-indigo', onclick: function () {
+const taxRate = Math.min(0.30, Math.max(0.05, (parseFloat(taxInp.value) || 10) / 100));
+openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 儲存公庫入帳比率・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '首改享 1 次免費，超出後每次修改扣除 100 金幣，確定儲存為 ' + Math.round(taxRate * 100) + '% 嗎？'), el('button', { className: 'btn btn-indigo', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_save_tax', taxRate: taxRate }); } }, '✅ 再次確認儲存'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+} }, '✅ 確認儲存公庫入帳比率')]),
+sandboxCard
+].filter(Boolean));
+}
 
     async function initLiffApp() {
       preloadMonsterImages();
