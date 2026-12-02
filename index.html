@@ -738,12 +738,31 @@ el('button', { className: 'btn btn-indigo', style: 'line-height:1.35;', onclick:
 el('button', { className: 'btn ' + (st.on_leave ? 'btn-green' : 'btn-slate'), onclick: function () { callLiffPostApi({ action: st.on_leave ? 'leave_end' : 'leave_apply' }, this); } }, st.on_leave ? '⚔️ 結束個人休假・重返守護' : '🌿 申請個人休假模式')
 ]);
 const sandboxCard = isDesigner ? el('div', { className: 'card', style: 'border-color:#7C3AED;background:#FAF5FF;' }, [
-el('div', { className: 'card-title', style: 'color:#581C87;' }, '🛠️ 系統沙盒測試模式'),
-el('div', { style: 'font-size:12px;color:#6B21A8;margin-bottom:6px;' }, isGod ? '✅ 已開啟（全等級解鎖＋免扣資源＋操作後三圍瞬滿）' : '🔒 目前關閉中（依一般玩家正常規則運作）'),
-el('button', { className: 'btn ' + (isGod ? 'btn-red' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_god_mode' }, this); } }, isGod ? '🔒 關閉系統沙盒測試模式' : '🛠️ 開啟系統沙盒測試模式'),
-el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'grant_test_pack' }, this); } }, '📦 一鍵發放全階測試材料各 50 個＋金幣'),
-el('button', { className: 'btn btn-teal', onclick: function () { callLiffPostApi({ action: 'test_set_job', jobName: '🔨 巧手神工匠師' }, this); } }, '🔨 一鍵切換為巧手神工匠師')
+  el('div', { className: 'card-title', style: 'color:#581C87;' }, '🛠️ 系統沙盒測試模式'),
+  el('div', { style: 'font-size:12px;color:#6B21A8;margin-bottom:6px;' }, isGod ? '✅ 已開啟（全等級解鎖＋免扣資源＋操作後三圍瞬滿）' : '🔒 目前關閉中（依一般玩家正常規則運作）'),
+  el('button', { className: 'btn ' + (isGod ? 'btn-red' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_god_mode' }, this); } }, isGod ? '🔒 關閉系統沙盒測試模式' : '🛠️ 開啟系統沙盒測試模式'),
+  el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'grant_test_pack' }, this); } }, '📦 一鍵發放全階測試材料各 50 個＋金幣'),
+  el('button', { className: 'btn btn-teal', onclick: function () { callLiffPostApi({ action: 'test_set_job', jobName: '🔨 巧手神工匠師' }, this); } }, '🔨 一鍵切換為巧手神工匠師'),
+  el('button', { className: 'btn btn-slate', onclick: function () { callLiffPostApi({ action: 'clear_rules_cache' }, this); } }, '⚡ 一鍵清除試算表快取'),
+  el('button', { className: 'btn btn-red', onclick: function () {
+    openCenterModal([
+      el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 重置家園成初始狀態・再次確認'),
+      el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:14px;' }, '此操作會清空本群組的所有夥伴、家事、戰績與補登紀錄並還原為未建家狀態（不影響其他團隊），確定要重置嗎？'),
+      el('button', { className: 'btn btn-red', onclick: function () {
+        closeCenterModal();
+        callLiffPostApi({ action: 'reset_family_sandbox' }).then(function (res) {
+          if (res && res.ok) {
+            localStorage.removeItem('V8_LIFF_SNAP_' + APP_STATE.groupId);
+            localStorage.removeItem('V8_BATTLES_' + APP_STATE.groupId);
+            setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:24px;' }, '🔄 家園已重置成初始狀態！請回到 LINE 群組輸入「1」報到重新體驗建家流程。'));
+          }
+        });
+      } }, '🔄 再次確認・立即重置家園'),
+      el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')
+    ]);
+  } }, '🔄 重置家園成初始狀態')
 ]) : null;
+
 if (!isManager) { setMount('appContainer', [personalCard, sandboxCard].filter(Boolean)); return; }
 const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
 const rows = (APP_STATE.data.members || []).map(function (m) {
