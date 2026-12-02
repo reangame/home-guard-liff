@@ -621,6 +621,40 @@
       ]);
     }
 
+    function computeClientCraftRecipe(catItem, tSpec) {
+      const tier = catItem.tier || 'white';
+      const rawTotal = catItem.category === 'weapon' ? (Number(tSpec.weaponMat) || 16) : (Number(tSpec.armorMat) || 8);
+      const total = Math.max(1, Math.ceil(rawTotal * 0.85));
+      const pfxMap = { white: 'MAT_W_', green: 'MAT_G_', blue: 'MAT_B_', purple: 'MAT_P_' };
+      const nameMap = {
+        MAT_W_01: '星光鐵礦', MAT_W_02: '柔韌獸皮', MAT_W_03: '精靈魔塵', MAT_W_04: '治癒藥草',
+        MAT_G_01: '秘銀碎片', MAT_G_02: '月光蠶絲', MAT_G_03: '星辰露水', MAT_G_04: '生命四葉',
+        MAT_B_01: '太陽晶石', MAT_B_02: '龍鱗織布', MAT_B_03: '虛空結晶', MAT_B_04: '晨曦花蜜',
+        MAT_P_01: '星核秘晶', MAT_P_02: '幻影龍鱗', MAT_P_03: '混沌魔核', MAT_P_04: '聖樹甘露'
+      };
+      const p = pfxMap[tier] || 'MAT_W_';
+      const isCaster = (catItem.jobLimit === '法師牧師' || catItem.name.indexOf('杖') !== -1 || catItem.name.indexOf('棍') !== -1);
+      const isLight = (['斗篷', '手套', '靴子', '內衣'].indexOf(catItem.slot) !== -1);
+      if (tier === 'purple') {
+        const qArr = catItem.category === 'weapon' ? new Array(4, 3, 2, 2) : new Array(2, 2, 1, 1);
+        return [
+          { itemId: p + '01', name: nameMap[p + '01'], qty: atIdx(qArr, 0) }, { itemId: p + '02', name: nameMap[p + '02'], qty: atIdx(qArr, 1) },
+          { itemId: p + '03', name: nameMap[p + '03'], qty: atIdx(qArr, 2) }, { itemId: p + '04', name: nameMap[p + '04'], qty: atIdx(qArr, 3) }
+        ];
+      }
+      if (tier === 'blue') {
+        const q1 = Math.max(1, Math.round(total * 0.45)), q2 = Math.max(1, Math.round(total * 0.25)), q3 = Math.max(1, Math.round(total * 0.15)), q4 = Math.max(1, total - q1 - q2 - q3);
+        return [
+          { itemId: p + (isCaster ? '03' : (isLight ? '02' : '01')), name: nameMap[p + (isCaster ? '03' : (isLight ? '02' : '01'))], qty: q1 },
+          { itemId: p + (isLight ? '01' : '02'), name: nameMap[p + (isLight ? '01' : '02')], qty: q2 },
+          { itemId: p + (isCaster ? '01' : '03'), name: nameMap[p + (isCaster ? '01' : '03')], qty: q3 }, { itemId: p + '04', name: nameMap[p + '04'], qty: q4 }
+        ];
+      }
+      const m1 = Math.max(1, Math.round(total * 0.60)), m2 = Math.max(1, Math.round(total * 0.25)), m3 = Math.max(1, total - m1 - m2);
+      const id1 = p + (isCaster ? '03' : (isLight ? '02' : '01')), id2 = p + (isLight ? '01' : '02'), id3 = p + (isCaster ? '04' : (catItem.category === 'weapon' ? '03' : '04'));
+      return [{ itemId: id1, name: nameMap[id1], qty: m1 }, { itemId: id2, name: nameMap[id2], qty: m2 }, { itemId: id3, name: nameMap[id3], qty: m3 }];
+    }
+    
     function getEquipVisualIcon(item) {
       const n = String((item && item.name) || '');
       if (n.indexOf('短劍') !== -1 || n.indexOf('聖劍') !== -1) return '🗡️';
