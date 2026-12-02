@@ -312,9 +312,18 @@
             if (it.stamina > 0) return openBatchPotionModal('stamina', '');
           }
           if (it.type === 'equip') {
-            openCenterModal([el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:8px;' }, '⚔️ 穿戴裝備・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:12px;' }, '確定要穿戴【' + it.name + '】嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'equip_item', bagIdx: i }); } }, '✅ 確認穿戴'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')]);
+            const afText = (Array.isArray(it.affixes) && it.affixes.length > 0)
+              ? ('\n✨ 詞條：' + it.affixes.map(function (a) { return a.label + ' +' + a.val; }).join('、'))
+              : '\n（無附加詞條）';
+            openCenterModal([
+              el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:8px;' }, '⚔️ 穿戴裝備・再次確認'),
+              el('div', { style: 'font-size:14px;line-height:1.5;white-space:pre-line;margin-bottom:12px;' }, '確定要穿戴【' + it.name + '】（基礎 +' + (it.bonus || 0) + '）嗎？' + afText),
+              el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'equip_item', bagIdx: i }); } }, '✅ 確認穿戴'),
+              el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
+            ]);
             return;
           }
+
           showToast('💎 【' + it.name + '】x' + (it.qty || 1));
         } }, [el('div', { style: 'font-size:24px;' }, it.type === 'equip' ? '⚔️' : (n.indexOf('咖啡') !== -1 ? '☕' : (it.type === 'consumable' ? '🧪' : '💎'))), el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, n), el('div', { style: 'font-size:12px;font-weight:800;' }, it.type === 'equip' ? ('+' + (it.bonus || 0)) : ('x' + (it.qty || 1)))]));
       }
