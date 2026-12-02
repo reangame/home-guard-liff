@@ -665,56 +665,63 @@
       });
 
       if (APP_STATE.craftTargetItem) {
-        const target = APP_STATE.craftTargetItem, tSpec = craftTiers[target.tier] || { rate: 1.0, cost: 20 };
-        const recipe = computeClientCraftRecipe(target, tSpec), bag = (mem.inventory && mem.inventory.bag) || [];
-        let allMatOk = true;
-        const matRows = recipe.map(function (req) {
-          const owned = bag.reduce(function (s, b) { return (b.type === 'material' && b.itemId === req.itemId) ? (s + (b.qty || 1)) : s; }, 0);
-          const isEnough = isGod || (owned >= req.qty);
-          if (!isEnough) allMatOk = false;
-          return el('div', { style: 'padding:5px 0;border-bottom:1px dashed #CBD5E1;font-size:12px;' }, [
-            el('div', { style: 'font-weight:800;color:#0F172A;' }, req.name),
-            el('div', { style: 'font-weight:900;color:' + (isEnough ? '#059669' : '#DC2626') + ';' }, owned + ' / ' + req.qty)
-          ]);
-        });
-        const vCost = Number(tSpec.cost) || 20, ratePct = isGod ? 100 : Math.round((Number(tSpec.rate) || 1.0) * 100);
-        const vitalOk = isGod || (Math.floor(st.hp || 0) > vCost && Math.floor(st.mp || 0) >= vCost && Math.floor(st.stamina || 0) >= vCost);
+        try {
+          const target = APP_STATE.craftTargetItem;
+          const safeTier = target.tier || 'white';
+          const tSpec = craftTiers[safeTier] || { rate: 1.0, cost: 20, armorMat: 8, weaponMat: 16 };
+          const recipe = computeClientCraftRecipe(target, tSpec), bag = (mem.inventory && mem.inventory.bag) || [];
+          let allMatOk = true;
+          const matRows = recipe.map(function (req) {
+            const owned = bag.reduce(function (s, b) { return (b.type === 'material' && b.itemId === req.itemId) ? (s + (b.qty || 1)) : s; }, 0);
+            const isEnough = isGod || (owned >= req.qty);
+            if (!isEnough) allMatOk = false;
+            return el('div', { style: 'padding:5px 0;border-bottom:1px dashed #CBD5E1;font-size:12px;' }, [
+              el('div', { style: 'font-weight:800;color:#0F172A;' }, req.name),
+              el('div', { style: 'font-weight:900;color:' + (isEnough ? '#059669' : '#DC2626') + ';' }, owned + ' / ' + req.qty)
+            ]);
+          });
+          const vCost = Number(tSpec.cost) || 20, ratePct = isGod ? 100 : Math.round((Number(tSpec.rate) || 1.0) * 100);
+          const vitalOk = isGod || (Math.floor(st.hp || 0) > vCost && Math.floor(st.mp || 0) >= vCost && Math.floor(st.stamina || 0) >= vCost);
 
-        setMount('appContainer', [topSwitch, el('div', { className: 'card', style: 'display:flex;gap:10px;min-height:330px;padding:12px;' }, [
-          el('div', { style: 'flex:2;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;' }, [
-            el('div', { style: 'font-size:56px;line-height:1.1;' }, '🪨'),
-            el('div', { style: 'font-size:28px;margin-top:4px;' }, getEquipVisualIcon(target)),
-            el('div', { style: 'font-size:16px;font-weight:900;color:#0F172A;margin-top:6px;' }, target.name),
-            el('div', { style: 'font-size:12px;font-weight:800;color:#0D9488;margin-top:4px;' }, '部位：' + target.slot + '（基礎 +' + target.bonus + '）'),
-            el('div', { style: 'font-size:12px;font-weight:800;color:#B45309;margin-top:6px;' }, '成功率：' + ratePct + '%'),
-            el('div', { style: 'font-size:11px;font-weight:700;color:' + (vitalOk ? '#475569' : '#DC2626') + ';margin-top:3px;' }, '消耗：' + vCost + ' HP / ' + vCost + ' MP / ' + vCost + ' 精力')
-          ]),
-          el('div', { style: 'flex:1;display:flex;flex-direction:column;justify-content:space-between;' }, [
-            el('div', { style: 'flex:3;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:8px;overflow-y:auto;' }, [el('div', { style: 'font-size:12px;font-weight:900;color:#0F766E;margin-bottom:4px;' }, '所需材料')].concat(matRows)),
-            el('div', { style: 'flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-top:8px;' }, [
-              el('button', { type: 'button', className: 'btn btn-sm btn-amber', style: 'width:100%;padding:8px 2px;', disabled: (!allMatOk || !vitalOk), onclick: function () {
-                openCenterModal([
-                  el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '🔨 鐵匠鋪打造・再次確認'),
-                  el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:12px;' }, '確定要花費材料與 ' + vCost + ' 點三圍打造【' + target.name + '】（成功率 ' + ratePct + '%）嗎？'),
-                  el('button', { className: 'btn btn-amber', onclick: function () {
-                    closeCenterModal();
-                    callLiffPostApi({ action: 'craft_equip', itemId: target.itemId }).then(function (res) {
-                      if (res && res.ok && res.crafted === false) {
-                        openCenterModal([
-                          el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '💨 鍛造火候未純・打造失敗'),
-                          el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:12px;' }, '【' + target.name + '】本次打造未能成形，已消耗對應鍛造材料與 ' + vCost + ' 點三圍，再接再厲！'),
-                          el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 確認關閉')
-                        ]);
-                      }
-                    });
-                  } }, '✅ 再次確認・開始打造'),
-                  el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
-                ]);
-              } }, '打造'),
-              el('button', { type: 'button', className: 'btn btn-sm btn-slate', style: 'width:100%;padding:8px 2px;', onclick: function () { APP_STATE.craftTargetItem = null; renderForgeTab(); } }, '返回')
+          setMount('appContainer', [topSwitch, el('div', { className: 'card', style: 'display:flex;gap:10px;min-height:330px;padding:12px;' }, [
+            el('div', { style: 'flex:2;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;' }, [
+              el('div', { style: 'font-size:56px;line-height:1.1;' }, '🪨'),
+              el('div', { style: 'font-size:28px;margin-top:4px;' }, getEquipVisualIcon(target)),
+              el('div', { style: 'font-size:16px;font-weight:900;color:#0F172A;margin-top:6px;' }, target.name || '未命名裝備'),
+              el('div', { style: 'font-size:12px;font-weight:800;color:#0D9488;margin-top:4px;' }, '部位：' + (target.slot || '裝備') + '（基礎 +' + (target.bonus || 0) + '）'),
+              el('div', { style: 'font-size:12px;font-weight:800;color:#B45309;margin-top:6px;' }, '成功率：' + ratePct + '%'),
+              el('div', { style: 'font-size:11px;font-weight:700;color:' + (vitalOk ? '#475569' : '#DC2626') + ';margin-top:3px;' }, '消耗：' + vCost + ' HP / ' + vCost + ' MP / ' + vCost + ' 精力')
+            ]),
+            el('div', { style: 'flex:1;display:flex;flex-direction:column;justify-content:space-between;' }, [
+              el('div', { style: 'flex:3;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:8px;overflow-y:auto;' }, [el('div', { style: 'font-size:12px;font-weight:900;color:#0F766E;margin-bottom:4px;' }, '所需材料')].concat(matRows)),
+              el('div', { style: 'flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-top:8px;' }, [
+                el('button', { type: 'button', className: 'btn btn-sm btn-amber', style: 'width:100%;padding:8px 2px;', disabled: (!allMatOk || !vitalOk), onclick: function () {
+                  openCenterModal([
+                    el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '🔨 鐵匠鋪打造・再次確認'),
+                    el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:12px;' }, '確定要花費材料與 ' + vCost + ' 點三圍打造【' + target.name + '】（成功率 ' + ratePct + '%）嗎？'),
+                    el('button', { className: 'btn btn-amber', onclick: function () {
+                      closeCenterModal();
+                      callLiffPostApi({ action: 'craft_equip', itemId: target.itemId }).then(function (res) {
+                        if (res && res.ok && res.crafted === false) {
+                          openCenterModal([
+                            el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '💨 鍛造火候未純・打造失敗'),
+                            el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:12px;' }, '【' + target.name + '】本次打造未能成形，已消耗對應鍛造材料與 ' + vCost + ' 點三圍，再接再厲！'),
+                            el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 確認關閉')
+                          ]);
+                        }
+                      });
+                    } }, '✅ 再次確認・開始打造'),
+                    el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')
+                  ]);
+                } }, '打造'),
+                el('button', { type: 'button', className: 'btn btn-sm btn-slate', style: 'width:100%;padding:8px 2px;', onclick: function () { APP_STATE.craftTargetItem = null; renderForgeTab(); } }, '返回')
+              ])
             ])
-          ])
-        ])]);
+          ])]);
+        } catch (err) {
+          APP_STATE.craftTargetItem = null;
+          showToast('⚠️ 工作台載入異常：' + err.message);
+        }
         return;
       }
 
@@ -735,10 +742,10 @@
         const gridNodes = items.length === 0
           ? [el('div', { style: 'grid-column:span 3;text-align:center;color:#64748B;font-size:12px;padding:12px;' }, '目前等級與篩選下無可打造項目')]
           : items.map(function (it) {
-              return el('div', { className: 'bag-cell tier-' + (it.tier || 'white'), style: 'height:88px;', onclick: function () { APP_STATE.craftTargetItem = it; renderForgeTab(); } }, [
-                el('div', { style: 'font-size:24px;' }, getEquipVisualIcon(it)),
-                el('div', { style: 'font-size:12px;font-weight:800;margin-top:2px;' }, it.name),
-                el('div', { style: 'font-size:10px;opacity:0.85;' }, it.tier === 'white' && it.jobLimit === '全職通用' ? '見習/通用' : it.jobLimit)
+              return el('div', { className: 'bag-cell tier-' + (it.tier || 'white'), style: 'height:auto;min-height:92px;padding:8px 4px;', onclick: function () { APP_STATE.craftTargetItem = it; renderForgeTab(); } }, [
+                el('div', { style: 'font-size:22px;pointer-events:none;' }, getEquipVisualIcon(it)),
+                el('div', { style: 'font-size:11px;font-weight:800;margin-top:3px;line-height:1.25;pointer-events:none;' }, it.name),
+                el('div', { style: 'font-size:10px;opacity:0.85;margin-top:2px;pointer-events:none;' }, it.tier === 'white' && it.jobLimit === '全職通用' ? '見習/通用' : it.jobLimit)
               ]);
             });
         return el('div', { className: 'card', style: 'padding:10px;' }, [
@@ -751,7 +758,7 @@
       };
 
       setMount('appContainer', [topSwitch, renderTierSection('⚔️ 武器', 'weapon', APP_STATE.craftWeaponJob), renderTierSection('🛡️ 防具', 'armor', APP_STATE.craftArmorJob)]);
-    }   
+    }
     
 function renderAdminTab() {
 const mem = APP_STATE.data.member, st = mem.status || {}, isManager = (['設計者', '管理者'].indexOf(mem.role || '') !== -1);
