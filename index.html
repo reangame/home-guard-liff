@@ -589,7 +589,7 @@ cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-wei
       ));
     }
 
-    // 【模組代碼】H-09｜點讚互動分頁(成員橫向戰報/升級卡池)｜家庭總控表
+   // 【模組代碼】H-09｜點讚互動分頁(成員橫向戰報/升級卡池/轉職/奧義)｜家庭總控表
     function renderLikesTab() {
       const allM = APP_STATE.data.members || new Array(), feeds = APP_STATE.data.feedCards || new Array();
       const ordered = new Array(allM.find(function (m) { return m.userId === APP_STATE.userId; })).concat(allM.filter(function (m) { return m.userId !== APP_STATE.userId; })).filter(Boolean);
@@ -598,12 +598,28 @@ cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-wei
         function (m) {
           const isSelf = (m.userId === APP_STATE.userId), myCards = feeds.filter(function (fc) { return fc.userId === m.userId; });
           const cardsDom = myCards.length === 0 ? new Array(el('div', { style: 'font-size:12px;color:#64748B;padding:8px 0;' }, '近期尚無戰鬥卡或升級卡喔！')) : myCards.map(
-            // 【模組代碼】H-09-02｜渲染單張戰鬥卡或升級卡與點讚按鈕｜無
+            // 【模組代碼】H-09-02｜渲染單張戰鬥卡、升級卡、轉職卡或奧義卡與點讚按鈕｜無
             function (fc) {
               const likesArr = Array.isArray(fc.likes) ? fc.likes : new Array(), likedNames = likesArr.map(function (lk) { return lk.name + ' 已點讚'; }).join('、');
-              const alreadyLiked = likesArr.some(function (lk) { return lk.userId === APP_STATE.userId; }), isLv = (fc.type === 'levelup');
+              const alreadyLiked = likesArr.some(function (lk) { return lk.userId === APP_STATE.userId; });
+              const isLv = (fc.type === 'levelup'), isJob = (fc.type === 'jobchange'), isSkill = (fc.type === 'skill');
               const footerNode = isSelf ? el('div', { style: 'font-size:11px;font-weight:800;color:#0F766E;margin-top:8px;' }, likedNames || '💗 等待夥伴點讚中') : (alreadyLiked ? el('div', { style: 'font-size:12px;font-weight:800;color:#059669;margin-top:8px;' }, '💗 ' + (likedNames || (APP_STATE.data.member.name + ' 已點讚'))) : el('button', { className: 'btn btn-amber btn-sm', style: 'width:100%;margin-top:8px;', onclick: function () { callLiffPostApi({ action: 'like_feed_card', cardId: fc.id }, this); } }, '👏 感謝守護・點讚 (+1金)'));
-              return el('div', { className: 'feed-card', style: isLv ? 'border-color:#D97706;background:#FFFBEB;' : 'border-color:#0D9488;background:#F0FDFA;' }, new Array(el('div', { style: 'font-size:12px;font-weight:900;color:' + (isLv ? '#B45309' : '#0F766E') + ';margin-bottom:4px;' }, isLv ? '🎊 守護者晉升升級卡' : '⚔️ 家園守護戰鬥卡'), el('div', { style: 'font-size:14px;font-weight:800;color:#0F172A;' }, fc.title), el('div', { style: 'font-size:12px;color:#475569;margin-top:4px;' }, isLv ? (fc.unlockText || '榮耀突破新等級！') : ('⏱️ +' + fc.mins + '分 ｜ ✨ +' + fc.exp + ' EXP')), footerNode));
+              
+              let borderColor = '#0D9488', bgColor = '#F0FDFA', titleColor = '#0F766E', cardTitle = '⚔️ 家園守護戰鬥卡', subText = '⏱️ +' + fc.mins + '分 ｜ ✨ +' + fc.exp + ' EXP';
+              if (isLv) {
+                borderColor = '#D97706'; bgColor = '#FFFBEB'; titleColor = '#B45309'; cardTitle = '🎊 守護者晉升升級卡'; subText = fc.unlockText || '榮耀突破新等級！';
+              } else if (isJob) {
+                borderColor = '#7C3AED'; bgColor = '#FAF5FF'; titleColor = '#581C87'; cardTitle = '👑 守護者轉職卡'; subText = fc.unlockText || '';
+              } else if (isSkill) {
+                borderColor = '#B45309'; bgColor = '#FFFBEB'; titleColor = '#92400E'; cardTitle = '⚡ 職業奧義卡'; subText = fc.unlockText || '';
+              }
+
+              return el('div', { className: 'feed-card', style: 'border-color:' + borderColor + ';background:' + bgColor + ';' }, new Array(
+                el('div', { style: 'font-size:12px;font-weight:900;color:' + titleColor + ';margin-bottom:4px;' }, cardTitle),
+                el('div', { style: 'font-size:14px;font-weight:800;color:#0F172A;' }, fc.title),
+                el('div', { style: 'font-size:12px;color:#475569;margin-top:4px;' }, subText),
+                footerNode
+              ));
             }
           );
           return el('div', { className: 'card', style: 'padding:10px;' }, new Array(el('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:8px;' }, new Array(buildMemberAvatarNode(m, isSelf, 34), el('div', { style: 'font-size:15px;font-weight:800;' }, m.name))), el('div', { className: 'feed-hscroll' }, cardsDom)));
@@ -803,11 +819,14 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
         el('button', { className: 'btn ' + (isGod ? 'btn-red' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_god_mode' }, this); } }, isGod ? '🔒 關閉系統沙盒測試模式' : '🛠️ 開啟系統沙盒測試模式'),
         el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'grant_test_pack' }, this); } }, '📦 一鍵發放全階測試材料各 50 個＋金幣'),
         el('button', { className: 'btn btn-teal', onclick: function () { callLiffPostApi({ action: 'test_set_job', jobName: '🔨 巧手神工匠師' }, this); } }, '🔨 一鍵切換為巧手神工匠師'),
+        el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'test_set_level', mode: 'lv10' }, this); } }, '🌟 一鍵測試等級 Lv.10'),
+        el('button', { className: 'btn btn-slate', onclick: function () { callLiffPostApi({ action: 'test_set_level', mode: 'restore' }, this); } }, '↩️ 還原測試等級與職業'),
         el('button', { className: 'btn btn-slate', onclick: function () { callLiffPostApi({ action: 'clear_rules_cache' }, this); } }, '⚡ 一鍵清除試算表快取'),
         el('button', { className: 'btn btn-red', onclick: function () {
           openCenterModal(new Array(el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 重置家園成初始狀態・再次確認'), el('div', { style: 'font-size:14px;line-height:1.5;margin-bottom:14px;' }, '此操作會清空本群組的所有夥伴、家事、戰績與補登紀錄並還原為未建家狀態（不影響其他團隊），確定要重置嗎？'), el('button', { className: 'btn btn-red', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'reset_family_sandbox' }).then(function (res) { if (res && res.ok) { localStorage.removeItem('V8_LIFF_SNAP_' + APP_STATE.groupId); localStorage.removeItem('V8_BATTLES_' + APP_STATE.groupId); setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:24px;' }, '🔄 家園已重置成初始狀態！請回到 LINE 群組輸入「1」報到重新體驗建家流程。')); } }); } }, '🔄 再次確認・立即重置家園'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')));
         } }, '🔄 重置家園成初始狀態')
       )) : null;
+      
       if (!isManager) { setMount('appContainer', new Array(personalCard, sandboxCard).filter(Boolean)); return; }
       const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
       const rows = (APP_STATE.data.members || new Array()).map(function (m) {
