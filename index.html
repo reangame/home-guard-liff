@@ -59,6 +59,10 @@
     .arena-field { position: relative; flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
     .fighter-unit { position: relative; width: 42%; text-align: center; z-index: 2; }
     .float-dmg { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 900; text-shadow: 0 2px 6px rgba(0,0,0,0.85); pointer-events: none; white-space: nowrap; z-index: 10; }
+    .charge-anim { animation: chargeMove 0.9s ease-in-out infinite alternate; }
+    .shake-anim { animation: shakeMove 0.45s ease-in-out infinite alternate; }
+    @keyframes chargeMove { from { transform: translateX(0); } to { transform: translateX(26px); } }
+    @keyframes shakeMove { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-8px) rotate(3deg); } }
   </style>
 </head>
 <body>
@@ -86,6 +90,14 @@
       { id: 'audit', icon: '🔍', label: '見證' }, { id: 'add_chore', icon: '➕', label: '新增' },
       { id: 'admin', icon: '⚙️', label: '設定' }
     );
+    // 【模組代碼】H-03D｜效能第二期分區快取對照（TAB_CACHE_MAP 可擴充字典：分頁 → 需同步分區，未來新分頁只加一行）｜無
+    const TAB_CACHE_MAP = {
+      status: new Array('CORE'), equip: new Array('CORE'), bag: new Array('CORE'),
+      shop: new Array('STATIC', 'CORE'), battle: new Array('CORE'), members: new Array('CORE'),
+      likes: new Array('CORE'), energy: new Array('CHORE', 'CORE'), forge: new Array('STATIC', 'CORE'),
+      backdate: new Array('CHORE'), audit: new Array('AUDIT'), add_chore: new Array('CHORE'),
+      admin: new Array('CORE')
+    };
     const EQUIP_SLOTS_LEFT = new Array('主手武器', '頭盔', '盔甲', '斗篷', '手套', '靴子', '內衣');
     const EQUIP_SLOTS_RIGHT = new Array('副手盾牌', '項鍊', '左耳環', '右耳環', '左手戒', '右手戒', '飾品徽章');
     const APP_STATE = {
@@ -94,7 +106,7 @@
       forgeSubTab: 'enhance', craftWeaponJob: '全部職業', craftArmorJob: '全部職業', craftTargetItem: null,
       prefs: { combatMode: localStorage.getItem('V8_PREF_MODE') || 'auto', useAura: localStorage.getItem('V8_PREF_AURA') === '1', activeSkill: localStorage.getItem('V8_PREF_SKILL') || 'none' },
       battleHistory: [], activeBatchBattles: null, battleStepIdx: 0, battleRoundIdx: 0, autoTimer: null, expandedReportIdx: 0,
-      lastSyncMs: 0, isSyncing: false, toastOpenedAt: 0
+      lastSyncMs: 0, lastFullSyncMs: 0, isSyncing: false, toastOpenedAt: 0, postingKeys: {}, bgSyncTimer: null
     };
 
     // 【模組代碼】H-02｜純 DOM 元素建構器、安全索引取值、1.5秒防誤觸5秒換行Toast與鎖定確認彈窗｜無
@@ -201,14 +213,225 @@
       switchTab(APP_STATE.currentTab, true);
       return true;
     }
+    // 【模組代碼】H-03D｜效能第二期：分區資料局部合併（只覆蓋回傳分區欄位，其餘分區保留本機快取）｜無
+    function applyScopedSnapshot(snap) {
+      if (!snap || !snap.ok || !APP_STATE.data) return false;
+      new Array('family', 'member', 'members', 'feedCards', 'chores', 'homeEnergy', 'audits', 'jobSkills', 'craftTiers', 'itemCatalog', 'shopShelf').forEach(
+        function (k) { if (snap[k] !== undefined) APP_STATE.data[k] = snap[k]; }
+      );
+      if (snap.vers) APP_STATE.data.vers = snap.vers;
+      APP_STATE.lastSyncMs = Date.now();
+      if (APP_STATE.data.family) document.title = '🏡 ' + (APP_STATE.data.family.familyName || '家園能量中樞');
+      try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(APP_STATE.data)); } catch (e) {}
+      checkIncomingHealNotice(APP_STATE.data);
+      switchTab(APP_STATE.currentTab, true);
+      return true;
+    }
+    // 【模組代碼】H-03C｜效能第一期：本人 delta 合併、背景完整同步排程、穿脫/補給/餵藥先行更新與錯誤還原、戰鬥等待舞台｜無
+    function applyLiffDelta(delta) {
+      if (!delta || !APP_STATE.data) return false;
+      const oldMember = APP_STATE.data.member || {}, oldFamily = APP_STATE.data.family || {};
+      if (delta.member) {
+        if (delta.member.weekMins === undefined && oldMember.weekMins !== undefined) delta.member.weekMins = oldMember.weekMins;
+        APP_STATE.data.member = delta.member;
+      }
+      if (delta.family) {
+        const oldFeed = (oldFamily.battle_state && oldFamily.battle_state.recent_feed) || undefined;
+        if (oldFeed !== undefined && delta.family.battle_state && delta.family.battle_state.recent_feed === undefined) delta.family.battle_state.recent_feed = oldFeed;
+        APP_STATE.data.family = delta.family;
+        document.title = '🏡 ' + (delta.family.familyName || '家園能量中樞');
+      }
+      const meRow = (APP_STATE.data.members || new Array()).find(function (m) { return m.userId === APP_STATE.userId; });
+      if (meRow && delta.member) {
+        const st = delta.member.status || {};
+        meRow.name = delta.member.name; meRow.role = delta.member.role;
+        meRow.quota = delta.member.quota; meRow.debt = delta.member.debt; meRow.mult = delta.member.mult;
+        meRow.hp = Math.floor(st.hp !== undefined ? st.hp : 100); meRow.maxHp = Math.floor(st.max_hp || 100);
+        meRow.stamina = Math.floor(st.stamina !== undefined ? st.stamina : 100);
+        meRow.on_leave = Boolean(st.on_leave); meRow.sosMs = Number(st.sos_alert_ms || 0);
+      }
+      try { localStorage.setItem('V8_LIFF_SNAP_' + APP_STATE.groupId, JSON.stringify(APP_STATE.data)); } catch (e) {}
+      checkIncomingHealNotice(APP_STATE.data);
+      switchTab(APP_STATE.currentTab, true);
+      return true;
+    }
+    function scheduleBackgroundSync() {
+      clearTimeout(APP_STATE.bgSyncTimer);
+      APP_STATE.bgSyncTimer = setTimeout(function () {
+        if (document.visibilityState !== 'visible') return;
+        const modal = document.getElementById('centerModal');
+        if (modal && modal.style.display === 'flex') return;
+        if (new Array('admin', 'backdate', 'add_chore').indexOf(APP_STATE.currentTab) !== -1) return;
+        if (APP_STATE.activeBatchBattles && APP_STATE.prefs.combatMode !== 'off') return;
+        reloadDashboardData(true);
+      }, 4000);
+    }
+    function cloneJsonObj(o) { return o ? JSON.parse(JSON.stringify(o)) : o; }
+    function syncOptimisticMaxStats(member, beforeEq) {
+      const calcBonus = function (eqMap) {
+        let addHp = 0, addMp = 0, addStam = 0;
+        Object.keys(eqMap || {}).forEach(function (sKey) {
+          const eqItem = eqMap[sKey], afList = (eqItem && Array.isArray(eqItem.affixes)) ? eqItem.affixes : new Array();
+          afList.forEach(function (af) {
+            const v = Number(af.val) || 0;
+            if (af.stat === 'max_hp') addHp += v * 2;
+            else if (af.stat === 'max_mp') addMp += v;
+            else if (af.stat === 'max_stamina') addStam += v;
+          });
+        });
+        return { addHp: addHp, addMp: addMp, addStam: addStam };
+      };
+      const st = member.status || {}, oldBonus = calcBonus(beforeEq);
+      if (st.base_max_hp === undefined) st.base_max_hp = Math.max(100, Number(st.max_hp || 100) - oldBonus.addHp);
+      if (st.base_max_mp === undefined) st.base_max_mp = Math.max(100, Number(st.max_mp || 100) - oldBonus.addMp);
+      if (st.base_max_stamina === undefined) st.base_max_stamina = Math.max(100, Number(st.max_stamina || 100) - oldBonus.addStam);
+      const newBonus = calcBonus((member.inventory && member.inventory.equipped) || {});
+      st.max_hp = Math.max(100, Number(st.base_max_hp) + newBonus.addHp);
+      st.max_mp = Math.max(100, Number(st.base_max_mp) + newBonus.addMp);
+      st.max_stamina = Math.max(100, Number(st.base_max_stamina) + newBonus.addStam);
+      st.hp = Math.min(st.max_hp, Math.max(0, Number(st.hp !== undefined ? st.hp : st.max_hp)));
+      st.mp = Math.min(st.max_mp, Math.max(0, Number(st.mp !== undefined ? st.mp : st.max_mp)));
+      st.stamina = Math.min(st.max_stamina, Math.max(0, Number(st.stamina !== undefined ? st.stamina : st.max_stamina)));
+      member.status = st;
+    }
+    function applyOptimisticAction(payloadObj) {
+      if (!APP_STATE.data || !APP_STATE.data.member || !payloadObj) return null;
+      const action = payloadObj.action;
+      if (new Array('equip_item', 'unequip_item', 'use_item', 'use_item_batch', 'feed_potion_batch').indexOf(action) === -1) return null;
+      const backup = { member: cloneJsonObj(APP_STATE.data.member), members: cloneJsonObj(APP_STATE.data.members || new Array()) };
+      const mem = APP_STATE.data.member, st = mem.status || {};
+      mem.inventory = mem.inventory || {};
+      const bag = mem.inventory.bag || new Array();
+      let changed = false;
+      if (action === 'equip_item') {
+        const lv = (mem.levelInfo && mem.levelInfo.level) || 1;
+        const isGod = (mem.role === '設計者' && Boolean(st.god_test_mode));
+        const it = atIdx(bag, parseInt(payloadObj.bagIdx, 10));
+        if (!it || it.type !== 'equip') return null;
+        if (!isGod && (lv < 10 || !st.job || st.job === '見習守護者')) return null;
+        const catRef = (APP_STATE.data.itemCatalog || new Array()).find(function (c) { return (it.itemId && c.itemId === it.itemId) || c.name === it.name; });
+        const slotName = it.slot || (catRef ? catRef.slot : '主手武器');
+        const isTwoHanded = it.twoHanded !== undefined ? Boolean(it.twoHanded) : Boolean(catRef && catRef.twoHanded);
+        const jobLimit = it.jobLimit || (catRef ? catRef.jobLimit : '全職通用'), curJob = st.job || '';
+        if (jobLimit !== '全職通用') {
+          const passJob = (jobLimit === '戰士系' && (curJob.indexOf('大盾') !== -1 || curJob.indexOf('匠師') !== -1))
+            || (jobLimit === '遊俠刺客' && (curJob.indexOf('刺客') !== -1 || curJob.indexOf('遊俠') !== -1))
+            || (jobLimit === '法師牧師' && (curJob.indexOf('法師') !== -1 || curJob.indexOf('補師') !== -1 || curJob.indexOf('詩人') !== -1));
+          if (!passJob) return null;
+        }
+        const equipped = mem.inventory.equipped || {}, beforeEq = Object.assign({}, equipped), itemsToUnequip = new Array();
+        if (slotName === '主手武器' || slotName === '副手盾牌') {
+          if (isTwoHanded) {
+            if (equipped['主手武器']) itemsToUnequip.push({ slot: '主手武器', item: equipped['主手武器'] });
+            if (equipped['副手盾牌']) itemsToUnequip.push({ slot: '副手盾牌', item: equipped['副手盾牌'] });
+          } else {
+            if (equipped[slotName]) itemsToUnequip.push({ slot: slotName, item: equipped[slotName] });
+            const otherSlot = (slotName === '主手武器') ? '副手盾牌' : '主手武器';
+            if (equipped[otherSlot] && equipped[otherSlot].twoHanded) itemsToUnequip.push({ slot: otherSlot, item: equipped[otherSlot] });
+          }
+        } else if (equipped[slotName]) itemsToUnequip.push({ slot: slotName, item: equipped[slotName] });
+        if ((bag.length - 1) + itemsToUnequip.length > (st.bag_slots || 6)) return null;
+        bag.splice(parseInt(payloadObj.bagIdx, 10), 1);
+        itemsToUnequip.forEach(function (u) { delete equipped[u.slot]; bag.push(u.item); });
+        it.slot = slotName; it.twoHanded = isTwoHanded; equipped[slotName] = it;
+        mem.inventory.equipped = equipped; mem.inventory.bag = bag;
+        syncOptimisticMaxStats(mem, beforeEq); changed = true;
+      } else if (action === 'unequip_item') {
+        const slotName = String(payloadObj.slot || ''), equipped = mem.inventory.equipped || {};
+        if (!equipped[slotName] || bag.length >= (st.bag_slots || 6)) return null;
+        const beforeEq = Object.assign({}, equipped);
+        bag.push(equipped[slotName]); delete equipped[slotName];
+        mem.inventory.equipped = equipped; mem.inventory.bag = bag;
+        syncOptimisticMaxStats(mem, beforeEq); changed = true;
+      } else if (action === 'use_item' || action === 'use_item_batch') {
+        const itType = String(payloadObj.itemType || ''), reqQty = Math.max(1, parseInt(payloadObj.qty, 10) || 1);
+        const maxVal = itType === 'mp' ? (st.max_mp || 100) : (st.max_stamina || 100);
+        const curVal = Math.floor(itType === 'mp' ? (st.mp || 0) : (st.stamina || 0));
+        if (curVal >= maxVal) return null;
+        let usedCount = 0;
+        for (let i = 0; i < bag.length && usedCount < reqQty; i++) {
+          const it = atIdx(bag, i);
+          if (!it || it.type !== 'consumable' || (itType === 'mp' && !it.mp) || (itType === 'stamina' && !it.stamina)) continue;
+          const take = Math.min(it.qty || 1, reqQty - usedCount);
+          it.qty = (it.qty || 1) - take; usedCount += take;
+        }
+        if (usedCount === 0) return null;
+        mem.inventory.bag = bag.filter(function (it) { return it.qty === undefined || (it.qty || 0) > 0; });
+        if (itType === 'mp') st.mp = Math.min(maxVal, curVal + usedCount * 20);
+        else st.stamina = Math.min(maxVal, curVal + usedCount * 20);
+        changed = true;
+      } else if (action === 'feed_potion_batch') {
+        const targetUid = String(payloadObj.targetUid || '');
+        if (!targetUid || targetUid === APP_STATE.userId) return null;
+        const targetRow = (APP_STATE.data.members || new Array()).find(function (m) { return m.userId === targetUid; });
+        if (!targetRow) return null;
+        const reqQty = Math.max(1, parseInt(payloadObj.qty, 10) || 1);
+        let fedCount = 0;
+        for (let i = 0; i < bag.length && fedCount < reqQty; i++) {
+          const it = atIdx(bag, i);
+          if (it && it.type === 'consumable' && it.heal > 0 && (it.qty || 1) > 0) {
+            const take = Math.min(it.qty, reqQty - fedCount);
+            it.qty -= take; fedCount += take;
+          }
+        }
+        if (fedCount === 0) return null;
+        mem.inventory.bag = bag.filter(function (it) { return it.qty === undefined || (it.qty || 0) > 0; });
+        const unitHeal = ((st.job || '').indexOf('補師') !== -1) ? 25 : 20;
+        targetRow.hp = Math.min(targetRow.maxHp || 100, Math.floor(targetRow.hp || 0) + fedCount * unitHeal);
+        if (targetRow.hp >= (targetRow.maxHp || 100) * 0.5) targetRow.sosMs = 0;
+        changed = true;
+      }
+      if (!changed) return null;
+      switchTab(APP_STATE.currentTab, true);
+      return backup;
+    }
+    function rollbackOptimisticAction(backup) {
+      if (!backup || !APP_STATE.data) return;
+      APP_STATE.data.member = backup.member;
+      APP_STATE.data.members = backup.members;
+      switchTab(APP_STATE.currentTab, true);
+    }
+    function renderBattleWaitingStage(choreNames) {
+      const mem = APP_STATE.data.member;
+      APP_STATE.currentTab = 'battle'; renderNavDock();
+      setMount('appContainer', el('div', { className: 'battle-zero-scroll' }, new Array(
+        el('div', { style: 'text-align:center;font-size:15px;font-weight:900;color:#FDE68A;' }, '⚔️ 守護者拔劍衝鋒・遭遇怪獸中...'),
+        el('div', { className: 'arena-field' }, new Array(
+          el('div', { className: 'fighter-unit charge-anim' }, new Array(el('div', { style: 'font-size:58px;' }, '🛡️'), el('div', { style: 'font-size:13px;font-weight:800;margin-top:4px;' }, mem.name))),
+          el('div', { style: 'font-size:22px;font-weight:900;color:#FACC15;' }, '⚡ VS ⚡'),
+          el('div', { className: 'fighter-unit shake-anim' }, new Array(el('div', { style: 'font-size:64px;' }, '👾'), el('div', { style: 'font-size:13px;font-weight:800;margin-top:4px;' }, '怪獸接近中...')))
+        )),
+        el('div', { style: 'background:rgba(15,23,42,0.88);border-radius:10px;padding:10px;font-size:13px;line-height:1.6;white-space:pre-line;text-align:center;' }, '出戰任務：' + (choreNames || new Array()).join('、') + '\n戰鬥結算中，請稍候...')
+      )));
+    }
     async function reloadDashboardData(isSilent) {
       if (!APP_STATE.groupId || !APP_STATE.userId || APP_STATE.isSyncing) return;
       APP_STATE.isSyncing = true;
       try {
+        // 效能第二期：靜默同步先帶當前分頁分區版本號探測，未變零重繪、變動只回該分區；距上次全量逾 5 分鐘強制全量兜底（防手改試算表未 bump）
+        const vers = APP_STATE.data && APP_STATE.data.vers;
+        const canProbe = Boolean(isSilent && vers && APP_STATE.lastFullSyncMs && (Date.now() - APP_STATE.lastFullSyncMs < 300000));
+        if (canProbe) {
+          const zones = TAB_CACHE_MAP[APP_STATE.currentTab] || new Array('CORE');
+          const verQs = zones.map(function (z) { return 'ver_' + z + '=' + encodeURIComponent(vers[z] || '0'); }).join('&');
+          const probeRes = await fetch(GAS_API_URL + '?api=ver&groupId=' + encodeURIComponent(APP_STATE.groupId) + '&userId=' + encodeURIComponent(APP_STATE.userId) + '&zones=' + zones.join(',') + '&' + verQs);
+          const probeJson = await probeRes.json();
+          if (probeJson.ok && probeJson.unchanged) {
+            APP_STATE.lastSyncMs = Date.now();
+            if (probeJson.vers) APP_STATE.data.vers = probeJson.vers;
+            renderNavDock();
+            return;
+          }
+          if (probeJson.ok && probeJson.scoped) { applyScopedSnapshot(probeJson); return; }
+          if (!probeJson.ok) return;
+          // 舊後端不認 api=ver 會回全量快照，照常套用相容
+          if (applyDashboardSnapshot(probeJson, true)) APP_STATE.lastFullSyncMs = Date.now();
+          return;
+        }
         const res = await fetch(GAS_API_URL + '?api=1&groupId=' + encodeURIComponent(APP_STATE.groupId) + '&userId=' + encodeURIComponent(APP_STATE.userId));
         const json = await res.json();
         if (!json.ok) { if (!isSilent) setMount('appContainer', el('div', { className: 'card' }, '⚠️ ' + (json.msg || '讀取資料失敗'))); return; }
-        applyDashboardSnapshot(json, Boolean(isSilent));
+        if (applyDashboardSnapshot(json, Boolean(isSilent))) APP_STATE.lastFullSyncMs = Date.now();
       } finally { APP_STATE.isSyncing = false; }
     }
     function triggerSmartSync() {
@@ -217,11 +440,22 @@
       reloadDashboardData(true);
     }
     async function callLiffPostApi(payloadObj, btnEl) {
-      if (btnEl) btnEl.disabled = true; showToast('⏳ 處理中...');
+      const postKey = JSON.stringify(payloadObj || {});
+      APP_STATE.postingKeys = APP_STATE.postingKeys || {};
+      if (APP_STATE.postingKeys[postKey]) return { ok: false, msg: '處理中，請勿重複點擊' };
+      APP_STATE.postingKeys[postKey] = true;
+      const isCheckin = Boolean(payloadObj && payloadObj.action === 'checkin_batch');
+      const prevTab = APP_STATE.currentTab;
+      const optimisticBackup = applyOptimisticAction(payloadObj || {});
+      if (btnEl) btnEl.disabled = true;
+      if (isCheckin && APP_STATE.data && APP_STATE.prefs.combatMode !== 'off') renderBattleWaitingStage(payloadObj.chores || new Array());
+      else if (!optimisticBackup) showToast('⏳ 處理中...');
       try {
         const res = await fetch(GAS_API_URL + '?api=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ groupId: APP_STATE.groupId, userId: APP_STATE.userId }, payloadObj)) });
         const json = await res.json();
         if (!json.ok) {
+          rollbackOptimisticAction(optimisticBackup);
+          if (isCheckin && APP_STATE.currentTab === 'battle' && prevTab !== 'battle') switchTab(prevTab, true);
           if (json.needExhaustedConfirm || json.needAnytimeConfirm) {
             const retryObj = Object.assign({}, payloadObj, json.needExhaustedConfirm ? { forceExhausted: true } : { forceAnytimePure: true });
             openCenterModal(new Array(el('div', { style: 'font-size:17px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 狀態提醒・再次確認'), el('div', { style: 'font-size:14px;line-height:1.5;white-space:pre-line;margin-bottom:14px;' }, json.msg), el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi(retryObj); } }, '✅ 再次確認・繼續執行'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')));
@@ -229,15 +463,21 @@
           }
           showToast('⚠️ ' + (json.msg || '操作未完成')); return json;
         }
-        showToast(json.msg || '✅ 操作成功！');
-        if (Array.isArray(json.battlesList) && json.battlesList.length > 0) {
+        const hasBattles = Array.isArray(json.battlesList) && json.battlesList.length > 0;
+        if (!(isCheckin && hasBattles && APP_STATE.prefs.combatMode !== 'off')) showToast(json.msg || '✅ 操作成功！');
+        if (hasBattles) {
           APP_STATE.selectedChores = []; APP_STATE.battleHistory = json.battlesList.concat(APP_STATE.battleHistory).slice(0, 10);
           try { localStorage.setItem('V8_BATTLES_' + APP_STATE.groupId, JSON.stringify(APP_STATE.battleHistory)); } catch (e) {}
           APP_STATE.activeBatchBattles = json.battlesList; APP_STATE.battleStepIdx = 0; APP_STATE.battleRoundIdx = 0; APP_STATE.expandedReportIdx = 0; APP_STATE.currentTab = 'battle';
         }
+        if (json.delta && applyLiffDelta(json.delta)) { scheduleBackgroundSync(); return json; }
         if (json.snapshot && applyDashboardSnapshot(json.snapshot, false)) return json;
         await reloadDashboardData(false); return json;
-      } catch (err) { showToast('⚠️ 連線異常：' + err.message); return { ok: false }; } finally { if (btnEl) btnEl.disabled = false; }
+      } catch (err) {
+        rollbackOptimisticAction(optimisticBackup);
+        if (isCheckin && APP_STATE.currentTab === 'battle' && prevTab !== 'battle') switchTab(prevTab, true);
+        showToast('⚠️ 連線異常：' + err.message); return { ok: false };
+      } finally { delete APP_STATE.postingKeys[postKey]; if (btnEl) btnEl.disabled = false; }
     }
     function switchTab(tabId, skipBgSync) {
       clearTimeout(APP_STATE.autoTimer); APP_STATE.currentTab = tabId;
@@ -888,6 +1128,19 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
           callLiffPostApi({ action: 'admin_save_custom_pushes', pushes: pushes }, this);
         } }, '儲存自訂推播')
       ));
+      // 【模組代碼】H-12-05｜修改家園名稱卡（管理員限定，送出前再次確認）｜家庭總控表
+      const renameInp = el('input', { type: 'text', maxlength: '12', placeholder: '新的家園名稱（1～12 字）', value: fam.familyName || '', className: 'form-input' });
+      const renameCard = el('div', { className: 'card' }, new Array(
+        el('div', { className: 'card-title' }, '🏡 修改家園名稱'),
+        el('div', { style: 'font-size:11px;color:#64748B;margin-bottom:8px;' }, '目前名稱：《' + (fam.familyName || '') + '》｜管理員限定，免費修改，不可與其他團隊重複。'),
+        renameInp,
+        el('button', { className: 'btn btn-teal', onclick: function () {
+          const newName = String(renameInp.value || '').replace(/[:：]/g, '').trim();
+          if (newName.length < 1 || newName.length > 12) return showToast('⚠️ 家園名稱請控制在 1～12 個字以內喔！');
+          if (newName === fam.familyName) return showToast('😊 家園名稱沒有變更喔！');
+          openCenterModal(new Array(el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '⚠️ 修改家園名稱・再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '確定要把家園名稱從《' + fam.familyName + '》改為《' + newName + '》嗎？'), el('button', { className: 'btn btn-teal', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'admin_rename_family', familyName: newName, confirm: true }); } }, '✅ 再次確認改名'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')));
+        } }, '🏡 確認修改家園名稱')
+      ));
       const rows = (APP_STATE.data.members || new Array()).map(function (m) {
         const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' }), mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
         return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:6px 0;' }, new Array(el('div', { style: 'font-weight:800;font-size:13px;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, new Array(qInp, mInp))));
@@ -898,6 +1151,7 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
         voteCard,
         pushCard,
         el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式'))),
+        renameCard,
         el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '🎯 團隊低消與倍率'), el('div', { style: 'font-size:11px;color:#64748B;' }, '左欄：每週低消(分) ｜ 右欄：經驗倍率')).concat(rows, new Array(el('button', { className: 'btn btn-teal', onclick: function () {
           const updates = new Array();
 document.querySelectorAll('.adm-quota-input').forEach(function (qEl) { const uid = qEl.getAttribute('data-uid'), mEl = document.querySelector('.adm-mult-input[data-uid="' + uid + '"]'); updates.push({ userId: uid, quota: parseFloat(qEl.value) || 0, mult: mEl ? (parseFloat(mEl.value) || 1) : 1 }); });
