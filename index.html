@@ -827,7 +827,57 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
         } }, '🔄 重置家園成初始狀態')
       )) : null;
       
-      if (!isManager) { setMount('appContainer', new Array(personalCard, sandboxCard).filter(Boolean)); return; }
+      if (!isManager) {       // 【模組代碼】H-12-03｜自訂推播設定卡（管理員限定，最多 9 組）｜家庭總控表
+      const pushList = (fam.settings && Array.isArray(fam.settings.custom_pushes)) ? fam.settings.custom_pushes : new Array();
+      const weekNames = new Array('週日', '週一', '週二', '週三', '週四', '週五', '週六');
+      const makePushRow = function (p) {
+        const row = el('div', { className: 'cp-row', 'data-id': p.id || '', style: 'border:1px solid #E2E8F0;border-radius:12px;padding:10px;margin-bottom:10px;' }, new Array(
+          el('input', { type: 'text', maxlength: '40', placeholder: '推播標題', value: p.title || '', className: 'form-input cp-title' }),
+          el('select', { className: 'form-select cp-cycle' }, new Array(
+            el('option', { value: 'weekly', selected: p.cycle === 'weekly' }, '每週'),
+            el('option', { value: 'monthly', selected: p.cycle === 'monthly' }, '每月'),
+            el('option', { value: 'once', selected: p.cycle === 'once' }, '單次')
+          )),
+          el('select', { className: 'form-select cp-weekday' }, weekNames.map(function (w, wi) { return el('option', { value: String(wi), selected: Number(p.weekday || 0) === wi }, w); })),
+          el('input', { type: 'number', min: '1', max: '31', value: String(p.day || 1), className: 'form-input cp-day', placeholder: '每月幾號' }),
+          el('input', { type: 'date', value: p.date || '', className: 'form-input cp-date' }),
+          el('input', { type: 'time', value: p.time || '09:00', className: 'form-input cp-time' }),
+          el('input', { type: 'text', maxlength: '200', placeholder: '自訂話術（空白用預設）', value: p.text || '', className: 'form-input cp-text' }),
+          el('label', { style: 'display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;' }, new Array(el('input', { type: 'checkbox', className: 'cp-enabled', checked: Boolean(p.enabled) }), '開啟這組推播')),
+          el('button', { className: 'btn btn-slate', onclick: function () { row.remove(); } }, '刪除這組')
+        ));
+        return row;
+      };
+      const pushRowsBox = el('div', null, pushList.map(makePushRow));
+      const pushCard = el('div', { className: 'card' }, new Array(
+        el('div', { className: 'card-title' }, '自訂推播排程（最多 9 組）'),
+        el('div', { style: 'font-size:11px;color:#64748B;margin-bottom:8px;' }, '每週選星期、每月填幾號、單次選日期；時間到自動錯峰推播到群組，單次送完自動關閉。'),
+        pushRowsBox,
+        el('button', { className: 'btn btn-indigo', onclick: function () {
+          if (pushRowsBox.querySelectorAll('.cp-row').length >= 9) return showToast('最多 9 組喔！');
+          pushRowsBox.appendChild(makePushRow({ cycle: 'weekly', weekday: 1, day: 1, time: '09:00', enabled: true }));
+        } }, '新增一組推播'),
+        el('button', { className: 'btn btn-teal', onclick: function () {
+          const pushes = new Array();
+          pushRowsBox.querySelectorAll('.cp-row').forEach(function (r) {
+            pushes.push({
+              id: r.getAttribute('data-id') || '',
+              title: r.querySelector('.cp-title').value,
+              cycle: r.querySelector('.cp-cycle').value,
+              weekday: parseInt(r.querySelector('.cp-weekday').value, 10) || 0,
+              day: parseInt(r.querySelector('.cp-day').value, 10) || 1,
+              date: r.querySelector('.cp-date').value,
+              time: r.querySelector('.cp-time').value || '09:00',
+              text: r.querySelector('.cp-text').value,
+              enabled: r.querySelector('.cp-enabled').checked
+            });
+          });
+          callLiffPostApi({ action: 'admin_save_custom_pushes', pushes: pushes }, this);
+        } }, '儲存自訂推播')
+      ));
+      setMount('appContainer', new Array(
+        personalCard,
+        pushCard, sandboxCard).filter(Boolean)); return; }
       const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
       const rows = (APP_STATE.data.members || new Array()).map(function (m) {
         const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' }), mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
