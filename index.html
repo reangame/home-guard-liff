@@ -827,7 +827,20 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
         } }, '🔄 重置家園成初始狀態')
       )) : null;
       
-      if (!isManager) {       // 【模組代碼】H-12-03｜自訂推播設定卡（管理員限定，最多 9 組）｜家庭總控表
+      // 【模組代碼】H-12-04｜怪獸投票入口卡（進行中投票全員可見）｜家庭總控表
+      const mvState = (APP_STATE.data.family.battle_state && APP_STATE.data.family.battle_state.monster_vote) || null;
+      const activeVote = (mvState && mvState.vote && mvState.vote.status === 'active') ? mvState.vote : null;
+      const voteCard = activeVote ? el('div', { className: 'card', style: 'border-color:#B45309;background:#FFFBEB;' }, new Array(
+        el('div', { className: 'card-title', style: 'color:#92400E;' }, '怪獸連敗投票進行中'),
+        el('div', { style: 'font-size:13px;line-height:1.6;margin-bottom:8px;' }, '提案：每位守護者扣 50 EXP（扣到 0 為止、不降級），換本週打卡經驗 2.0 倍。任一人不同意或週一 22:00 截止未全員同意，結算為 0.9 倍。目前同意 ' + Object.keys(activeVote.votes || {}).filter(function (k) { return activeVote.votes[k] === 'yes'; }).length + ' 人。'),
+        el('button', { className: 'btn btn-amber', onclick: function () { callLiffPostApi({ action: 'monster_vote', choice: 'yes' }, this); } }, '同意（扣 50 EXP）'),
+        el('button', { className: 'btn btn-slate', onclick: function () {
+          openCenterModal(new Array(el('div', { style: 'font-size:16px;font-weight:800;color:#B45309;margin-bottom:8px;' }, '不同意投票再次確認'), el('div', { style: 'font-size:13px;margin-bottom:12px;' }, '不同意會立即結算為本週經驗 0.9 倍，確定嗎？'), el('button', { className: 'btn btn-slate', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'monster_vote', choice: 'no' }); } }, '再次確認不同意'), el('button', { className: 'btn btn-teal', onclick: closeCenterModal }, '取消')));
+        } }, '不同意')
+      )) : null;
+      if (!isManager) { setMount('appContainer', new Array(personalCard, voteCard, sandboxCard).filter(Boolean)); return; }
+      const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
+      // 【模組代碼】H-12-03｜自訂推播設定卡（管理員限定，最多 9 組）｜家庭總控表
       const pushList = (fam.settings && Array.isArray(fam.settings.custom_pushes)) ? fam.settings.custom_pushes : new Array();
       const weekNames = new Array('週日', '週一', '週二', '週三', '週四', '週五', '週六');
       const makePushRow = function (p) {
@@ -875,10 +888,6 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
           callLiffPostApi({ action: 'admin_save_custom_pushes', pushes: pushes }, this);
         } }, '儲存自訂推播')
       ));
-      setMount('appContainer', new Array(
-        personalCard,
-        pushCard, sandboxCard).filter(Boolean)); return; }
-      const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
       const rows = (APP_STATE.data.members || new Array()).map(function (m) {
         const qInp = el('input', { type: 'number', min: '0', max: '600', value: String(m.quota), 'data-uid': m.userId, className: 'form-input adm-quota-input' }), mInp = el('input', { type: 'number', step: '0.1', min: '0.5', max: '2.5', value: String(m.mult), 'data-uid': m.userId, className: 'form-input adm-mult-input' });
         return el('div', { style: 'border-bottom:1px solid #E2E8F0;padding:6px 0;' }, new Array(el('div', { style: 'font-weight:800;font-size:13px;' }, '👤 ' + m.name), el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;' }, new Array(qInp, mInp))));
@@ -886,6 +895,8 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
       const taxInp = el('input', { type: 'number', min: '5', max: '30', step: '5', value: String(curTax), className: 'form-input' });
       setMount('appContainer', new Array(
         personalCard,
+        voteCard,
+        pushCard,
         el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '🏖️ 全家休假模式'), el('button', { className: 'btn ' + (isFamVac ? 'btn-green' : 'btn-indigo'), onclick: function () { callLiffPostApi({ action: 'toggle_fam_vac', enable: !isFamVac }, this); } }, isFamVac ? '⚔️ 解除本週全家休假模式' : '🏖️ 啟動本週全家休假模式'))),
         el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '🎯 團隊低消與倍率'), el('div', { style: 'font-size:11px;color:#64748B;' }, '左欄：每週低消(分) ｜ 右欄：經驗倍率')).concat(rows, new Array(el('button', { className: 'btn btn-teal', onclick: function () {
           const updates = new Array();
