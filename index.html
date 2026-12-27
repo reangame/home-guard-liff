@@ -532,7 +532,7 @@
         // 【模組代碼】H-04B-01｜累加單件穿戴裝備基礎值與十大詞條點數｜無
         function (slot) {
           const it = eq[slot]; if (!it) return;
-          const pts = (it.bonus || 0) + ((it.enhance || 0) * 2);
+          const pts = (it.bonus || 0) + ((it.enhance || 0) * (((APP_STATE.data && APP_STATE.data.balance) || {}).ENH_BONUS_PT !== undefined ? APP_STATE.data.balance.ENH_BONUS_PT : 2));
           if (it.category === 'weapon' || slot === '主手武器') eqAtk += pts;
           else if (it.category === 'accessory') { eqAtk += Math.round(pts * 0.5); eqAcc += Math.round(pts * 0.5); }
           else { eqDef += pts; eqMdef += Math.round(pts * 0.6); }
@@ -681,7 +681,7 @@
           if (!it) return showToast('🛡️ 【' + slotName + '】目前尚未穿戴裝備');
           const baseLabel = (it.category === 'weapon' || slotName === '主手武器') ? '基礎攻擊點數' : '基礎防禦點數';
           const afLines = (Array.isArray(it.affixes) && it.affixes.length > 0) ? it.affixes.map(function (a) { return el('div', { style: 'font-size:13px;color:#0F766E;font-weight:800;' }, '✨ ' + a.label + '：+' + a.val); }) : new Array(el('div', { style: 'font-size:12px;color:#64748B;' }, '（無附加詞條）'));
-          openCenterModal(new Array(el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:8px;' }, getEquipVisualIcon(it) + ' ' + it.name), el('div', { style: 'font-size:14px;font-weight:800;color:#1E293B;margin-bottom:6px;' }, baseLabel + '：+' + ((it.bonus || 0) + ((it.enhance || 0) * 2))), el('div', { style: 'background:#F8FAFC;padding:8px;border-radius:8px;margin-bottom:12px;' }, afLines), el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'unequip_item', slot: slotName }); } }, '📤 卸下裝備放回背包'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 關閉')));
+          openCenterModal(new Array(el('div', { style: 'font-size:16px;font-weight:800;margin-bottom:8px;' }, getEquipVisualIcon(it) + ' ' + it.name), el('div', { style: 'font-size:14px;font-weight:800;color:#1E293B;margin-bottom:6px;' }, baseLabel + '：+' + ((it.bonus || 0) + ((it.enhance || 0) * (((APP_STATE.data && APP_STATE.data.balance) || {}).ENH_BONUS_PT !== undefined ? APP_STATE.data.balance.ENH_BONUS_PT : 2)))), el('div', { style: 'background:#F8FAFC;padding:8px;border-radius:8px;margin-bottom:12px;' }, afLines), el('button', { className: 'btn btn-amber', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'unequip_item', slot: slotName }); } }, '📤 卸下裝備放回背包'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 關閉')));
         } }, it ? new Array(el('div', { style: 'font-size:16px;line-height:1.1;' }, getEquipVisualIcon(it)), el('div', { style: 'font-size:10px;margin-top:2px;' }, it.name.slice(0, 4))) : slotName);
       };
       setMount('appContainer', el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '🛡️ 角色裝備配置'), el('div', { className: 'equip-stage' }, new Array(el('div', { className: 'eq-col' }, EQUIP_SLOTS_LEFT.map(makeSlot)), el('div', { style: 'text-align:center;' }, new Array(buildPaperDollSvg(eq, gender), el('div', { style: 'font-size:11px;font-weight:800;color:#64748B;margin-top:4px;' }, '點擊裝備格檢視或卸下'))), el('div', { className: 'eq-col' }, EQUIP_SLOTS_RIGHT.map(makeSlot)))))));
