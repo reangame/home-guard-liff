@@ -73,12 +73,12 @@
   <nav id="navBar" class="nav-dock" style="display:none;"></nav>
   <script>
     // ====================================================================
-    // 【家庭守護系統 V8.0 - 前端模組 H-00：LIFF 全螢幕守護中樞】
-    // 模組代碼：H-01 ~ H-16
+    // 【家庭守護系統 V8.0 - 前端模組 H-001-a：LIFF 全螢幕守護中樞】
+    // 模組代碼：H-002-a ~ H-022-a
     // 嚴格遵守階層式模組代碼規範、禁用方括號數字索引、純DOM建立與精準狀態同步
     // ====================================================================
 
-    // 【模組代碼】H-01｜定義全域系統常數、13分頁導覽設定、14格裝備分組與應用程式狀態物件｜無
+    // 【模組代碼】H-002-a｜定義全域系統常數、13分頁導覽設定、14格裝備分組與應用程式狀態物件｜無
     const LIFF_ID = '2012618458-DAaG1qzK';
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzlgsrUiXETYPgZVZqbRs7bfZv9EP2GiIssH8-5M9BUu69QPAiz4QwUWTb9v-kx2mWP/exec';
     const NAV_TABS = new Array(
@@ -90,7 +90,7 @@
       { id: 'audit', icon: '🔍', label: '見證' }, { id: 'add_chore', icon: '➕', label: '新增' },
       { id: 'admin', icon: '⚙️', label: '設定' }
     );
-    // 【模組代碼】H-03D｜效能第二期分區快取對照（TAB_CACHE_MAP 可擴充字典：分頁 → 需同步分區，未來新分頁只加一行）｜無
+    // 【模組代碼】H-007-a｜效能第二期分區快取對照（TAB_CACHE_MAP 可擴充字典：分頁 → 需同步分區，未來新分頁只加一行）｜無
     const TAB_CACHE_MAP = {
       status: new Array('CORE'), equip: new Array('CORE'), bag: new Array('CORE'),
       shop: new Array('STATIC', 'CORE'), battle: new Array('CORE'), members: new Array('CORE'),
@@ -109,11 +109,11 @@
       lastSyncMs: 0, lastFullSyncMs: 0, isSyncing: false, toastOpenedAt: 0, postingKeys: {}, bgSyncTimer: null
     };
 
-    // 【模組代碼】H-02｜純 DOM 元素建構器、安全索引取值、1.5秒防誤觸5秒換行Toast與鎖定確認彈窗｜無
+    // 【模組代碼】H-003-a｜純 DOM 元素建構器、安全索引取值、1.5秒防誤觸5秒換行Toast與鎖定確認彈窗｜無
     function el(tag, attrs, children) {
       const node = document.createElement(tag);
       if (attrs) Object.keys(attrs).forEach(
-        // 【模組代碼】H-02-01｜將屬性鍵值對與事件監聽綁定至 DOM 節點｜無
+        // 【模組代碼】H-003-b｜將屬性鍵值對與事件監聽綁定至 DOM 節點｜無
         function (k) {
           if (k === 'className') node.className = attrs[k];
           else if (k === 'style') node.style.cssText = attrs[k];
@@ -123,7 +123,7 @@
         }
       );
       (Array.isArray(children) ? children : new Array(children)).forEach(
-        // 【模組代碼】H-02-02｜將子節點或純文字安全掛載至父節點｜無
+        // 【模組代碼】H-003-c｜將子節點或純文字安全掛載至父節點｜無
         function (ch) { if (ch !== null && ch !== undefined && ch !== false) node.appendChild(typeof ch === 'object' ? ch : document.createTextNode(String(ch))); }
       );
       return node;
@@ -144,24 +144,24 @@
     function getLockedGender() { return ((APP_STATE.data && APP_STATE.data.member && APP_STATE.data.member.inventory && APP_STATE.data.member.inventory.avatar) || {}).gender || ''; }
     function preloadMonsterImages() { for (let i = 0; i < 20; i++) { const im = new Image(); im.src = new Array('https:/', 'robohash.org', 'V8_GUARDIAN_MON_' + i + '?set=set2&size=240x240').join('/'); } }
 
-    // 【模組代碼】H-03｜導覽列紅點氣泡判定、精準數值變動比對(State-Dirty Diff)、補血雙軌通知與API通訊｜全表
+    // 【模組代碼】H-004-a｜導覽列紅點氣泡判定、精準數值變動比對(State-Dirty Diff)、補血雙軌通知與API通訊｜全表
     function getSeenMs(tabId) { return Number(localStorage.getItem('V8_SEEN_' + APP_STATE.groupId + '_' + tabId) || 0); }
     function markTabSeen(tabId) { localStorage.setItem('V8_SEEN_' + APP_STATE.groupId + '_' + tabId, String(Date.now())); }
     function checkTabHasNew(tabId) {
       if (!APP_STATE.data || APP_STATE.currentTab === tabId) return false;
       const seen = getSeenMs(tabId), uid = APP_STATE.userId;
       if (tabId === 'likes') return (APP_STATE.data.feedCards || []).some(
-        // 【模組代碼】H-03-01｜檢查是否有尚未檢視之夥伴點讚動態卡｜無
+        // 【模組代碼】H-004-b｜檢查是否有尚未檢視之夥伴點讚動態卡｜無
         function (fc) { return fc.userId !== uid && Number(fc.ts || 0) > seen; }
       );
       if (tabId === 'members') return (APP_STATE.data.members || []).some(
-        // 【模組代碼】H-03-02｜檢查是否有夥伴發出新補血求救訊號｜無
+        // 【模組代碼】H-004-c｜檢查是否有夥伴發出新補血求救訊號｜無
         function (m) { return m.userId !== uid && Number(m.sosMs || 0) > seen; }
       );
       if (tabId === 'audit') {
         const canW = (new Array('設計者', '管理者', '有權限').indexOf(APP_STATE.data.member.role || '') !== -1);
         return canW && (APP_STATE.data.audits || []).some(
-          // 【模組代碼】H-03-03｜檢查是否有待見證蓋章之補登申請｜無
+          // 【模組代碼】H-004-d｜檢查是否有待見證蓋章之補登申請｜無
           function (a) { return a.applicant !== APP_STATE.data.member.name && Number(a.createdMs || 1) > seen; }
         );
       }
@@ -173,11 +173,11 @@
       if (!snap || !snap.ok) return '';
       const me = snap.member || {}, st = me.status || {}, mList = snap.members || [], feeds = snap.feedCards || [];
       const mSig = mList.map(
-        // 【模組代碼】H-03-04｜抽取單一成員HP與SOS時間戳作為變動比對指紋｜無
+        // 【模組代碼】H-004-e｜抽取單一成員HP與SOS時間戳作為變動比對指紋｜無
         function (m) { return m.userId + ':' + m.hp + '/' + m.maxHp + ':' + (m.sosMs || 0); }
       ).join('|');
       const fSig = feeds.map(
-        // 【模組代碼】H-03-05｜抽取單張動態卡讚數作為變動比對指紋｜無
+        // 【模組代碼】H-004-f｜抽取單張動態卡讚數作為變動比對指紋｜無
         function (f) { return f.id + ':' + (Array.isArray(f.likes) ? f.likes.length : 0); }
       ).join('|');
       const hn = st.last_heal_notice || {};
@@ -195,14 +195,14 @@
     function renderNavDock() {
       const dock = document.getElementById('navBar'); dock.style.display = 'flex';
       setMount('navBar', NAV_TABS.map(
-        // 【模組代碼】H-03-06｜渲染單一底部導覽按鈕與紅色New氣泡｜無
+        // 【模組代碼】H-004-g｜渲染單一底部導覽按鈕與紅色New氣泡｜無
         function (t) {
           const isAct = (APP_STATE.currentTab === t.id), hasNew = checkTabHasNew(t.id);
           return el('button', { className: 'nav-item' + (t.snap ? ' snap-page' : '') + (isAct ? ' active' : ''), onclick: function () { switchTab(t.id); } }, new Array(hasNew ? el('span', { className: 'new-badge' }, 'New') : null, el('span', { className: 'nav-icon' }, t.icon), t.label));
         }
       ));
     }
-    // 【模組代碼】H-03B｜精準靜默同步、POST請求封裝與13分頁路由切換｜全表
+    // 【模組代碼】H-005-a｜精準靜默同步、POST請求封裝與13分頁路由切換｜全表
     function applyDashboardSnapshot(snap, isSilent) {
       if (!snap || !snap.ok) return false;
       const oldSig = buildSnapshotSignature(APP_STATE.data), newSig = buildSnapshotSignature(snap);
@@ -214,7 +214,7 @@
       switchTab(APP_STATE.currentTab, true);
       return true;
     }
-    // 【模組代碼】H-03D｜效能第二期：分區資料局部合併（只覆蓋回傳分區欄位，其餘分區保留本機快取）｜無
+    // 【模組代碼】H-007-a｜效能第二期：分區資料局部合併（只覆蓋回傳分區欄位，其餘分區保留本機快取）｜無
     function applyScopedSnapshot(snap) {
       if (!snap || !snap.ok || !APP_STATE.data) return false;
       new Array('family', 'member', 'members', 'feedCards', 'chores', 'homeEnergy', 'audits', 'jobSkills', 'craftTiers', 'enhanceSteps', 'blessScroll', 'balance', 'homeBuildings', 'expandSlots', 'itemCatalog', 'shopShelf').forEach(
@@ -228,7 +228,7 @@
       switchTab(APP_STATE.currentTab, true);
       return true;
     }
-    // 【模組代碼】H-03C｜效能第一期：本人 delta 合併、背景完整同步排程、穿脫/補給/餵藥先行更新與錯誤還原、戰鬥等待舞台｜無
+    // 【模組代碼】H-006-a｜效能第一期：本人 delta 合併、背景完整同步排程、穿脫/補給/餵藥先行更新與錯誤還原、戰鬥等待舞台｜無
     function applyLiffDelta(delta) {
       if (!delta || !APP_STATE.data) return false;
       const oldMember = APP_STATE.data.member || {}, oldFamily = APP_STATE.data.family || {};
@@ -495,7 +495,7 @@
       if (!skipBgSync) triggerSmartSync();
     }
 
-    // 【模組代碼】H-04｜五維雷達圖(315高防裁切)、即時戰鬥屬性計算、緊湊漸層卡與七大職業轉職彈窗｜成員主檔表
+    // 【模組代碼】H-008-a｜五維雷達圖(315高防裁切)、即時戰鬥屬性計算、緊湊漸層卡與七大職業轉職彈窗｜成員主檔表
     function buildPentagonRadarSvg(stats) {
       const ns = new Array('http:/', 'www.w3.org', '2000', 'svg').join('/');
       const svg = document.createElementNS(ns, 'svg');
@@ -506,11 +506,11 @@
       const pt = function (i, r) { const ang = (-90 + i * 72) * Math.PI / 180; return new Array(cx + r * Math.cos(ang), cy + r * Math.sin(ang)); };
       const idxList = new Array(0, 1, 2, 3, 4);
       new Array(0.33, 0.66, 1.0).forEach(
-        // 【模組代碼】H-04-01｜繪製五邊形雷達背景同心網格｜無
+        // 【模組代碼】H-008-b｜繪製五邊形雷達背景同心網格｜無
         function (lv) { add(svg, 'polygon', { points: idxList.map(function (i) { return pt(i, maxR * lv).join(','); }).join(' '), fill: 'none', stroke: '#CBD5E1', 'stroke-width': '1' }); }
       );
       idxList.forEach(
-        // 【模組代碼】H-04-02｜繪製五軸放射軸線與20px雙行頂點數值標籤｜無
+        // 【模組代碼】H-008-c｜繪製五軸放射軸線與20px雙行頂點數值標籤｜無
         function (i) {
           const end = pt(i, maxR); add(svg, 'line', { x1: cx, y1: cy, x2: atIdx(end, 0), y2: atIdx(end, 1), stroke: '#E2E8F0', 'stroke-width': '1' });
           const lp = pt(i, maxR + 36);
@@ -523,13 +523,13 @@
       dataPts.forEach(function (p) { add(svg, 'circle', { cx: atIdx(p, 0), cy: atIdx(p, 1), r: '4', fill: '#0F766E' }); });
       return el('div', { style: 'display:flex;justify-content:center;' }, svg);
     }
-    // 【模組代碼】H-04B｜即時戰鬥屬性計算、狀態分頁緊湊漸層卡與七大職業轉職再次確認視窗｜成員主檔表
+    // 【模組代碼】H-009-a｜即時戰鬥屬性計算、狀態分頁緊湊漸層卡與七大職業轉職再次確認視窗｜成員主檔表
     function calcClientCombatDetails(mem) {
       const st = mem.status || {}, lv = (mem.levelInfo && mem.levelInfo.level) || 1, stats = st.stats || { str: 5, vit: 5, int: 5, agi: 5, luk: 5 }, job = st.job || '見習守護者';
       const eq = (mem.inventory && mem.inventory.equipped) || {};
       let eqAtk = 0, eqDef = 0, eqMdef = 0, eqAcc = 0, eqCrit = 0, eqDodge = 0, eqBlock = 0;
       Object.keys(eq).forEach(
-        // 【模組代碼】H-04B-01｜累加單件穿戴裝備基礎值與十大詞條點數｜無
+        // 【模組代碼】H-009-b｜累加單件穿戴裝備基礎值與十大詞條點數｜無
         function (slot) {
           const it = eq[slot]; if (!it) return;
           const pts = (it.bonus || 0) + ((it.enhance || 0) * (((APP_STATE.data && APP_STATE.data.balance) || {}).ENH_BONUS_PT !== undefined ? APP_STATE.data.balance.ENH_BONUS_PT : 2));
@@ -574,7 +574,7 @@
       openCenterModal(new Array(
         el('div', { style: 'font-size:17px;font-weight:900;color:#581C87;margin-bottom:6px;' }, '🌟 七大職業覺醒轉職（免費・永久不可逆）'),
         el('div', { style: 'max-height:310px;overflow-y:auto;' }, jobs.map(
-          // 【模組代碼】H-04B-02｜渲染單一轉職選項按鈕並開啟再次確認彈窗｜無
+          // 【模組代碼】H-009-c｜渲染單一轉職選項按鈕並開啟再次確認彈窗｜無
           function (j) {
             return el('button', { className: 'btn btn-indigo', style: 'text-align:left;padding:9px 12px;', onclick: function () {
               openCenterModal(new Array(
@@ -645,7 +645,7 @@
             el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '⭐ 角色五維屬性雷達圖'), buildPentagonRadarSvg(stats), el('div', { style: 'border-top:1.5px solid #CBD5E1;margin-top:6px;padding-top:6px;' }, combatRows)).concat(allocRows))
             ));
 }
-       // 【模組代碼】H-05｜角色裝備配置分頁(左右7格重組)與男女分層向量SVG紙娃娃｜成員主檔表
+       // 【模組代碼】H-010-a｜角色裝備配置分頁(左右7格重組)與男女分層向量SVG紙娃娃｜成員主檔表
     function buildPaperDollSvg(eq, gender) {
       const ns = new Array('http:/', 'www.w3.org', '2000', 'svg').join('/'), svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 160 240'); svg.setAttribute('width', '100%'); svg.style.maxWidth = '148px';
@@ -687,7 +687,7 @@
       setMount('appContainer', el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, '🛡️ 角色裝備配置'), el('div', { className: 'equip-stage' }, new Array(el('div', { className: 'eq-col' }, EQUIP_SLOTS_LEFT.map(makeSlot)), el('div', { style: 'text-align:center;' }, new Array(buildPaperDollSvg(eq, gender), el('div', { style: 'font-size:11px;font-weight:800;color:#64748B;margin-top:4px;' }, '點擊裝備格檢視或卸下'))), el('div', { className: 'eq-col' }, EQUIP_SLOTS_RIGHT.map(makeSlot)))))));
     }
 
-    // 【模組代碼】H-06｜隨身背包、金幣補給商店(SVG幾何紅藍藥水瓶)與批量藥水彈窗｜成員主檔表、全服商店貨架表
+    // 【模組代碼】H-011-a｜隨身背包、金幣補給商店(SVG幾何紅藍藥水瓶)與批量藥水彈窗｜成員主檔表、全服商店貨架表
     function buildPotionBottleSvg(colorHex) {
       const ns = new Array('http:/', 'www.w3.org', '2000', 'svg').join('/'), svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 36 40'); svg.setAttribute('width', '28'); svg.setAttribute('height', '32');
@@ -723,11 +723,11 @@
       }
       setMount('appContainer', el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, new Array(el('span', null, (maxSlots >= 12 ? '🎒 隨身背包' : '👛 隨身物品') + ' (' + bag.length + '/' + maxSlots + '格)'), el('span', { style: 'font-size:11px;color:#64748B;' }, '點擊使用或穿戴'))), el('div', { className: 'bag-grid' }, cells))));
     }
-    // 【模組代碼】H-06B｜金幣補給商店與批量使用藥水彈窗（全採用 new Array() 杜絕空括號被剝除）｜全服商店貨架表、成員主檔表
+    // 【模組代碼】H-012-a｜金幣補給商店與批量使用藥水彈窗（全採用 new Array() 杜絕空括號被剝除）｜全服商店貨架表、成員主檔表
     function renderShopTab() {
       const st = APP_STATE.data.member.status || {};
       const shelfCards = (APP_STATE.data.shopShelf || new Array()).map(
-        // 【模組代碼】H-06B-01｜渲染單一商店商品卡片與數量加減器｜無
+        // 【模組代碼】H-012-b｜渲染單一商店商品卡片與數量加減器｜無
         function (s) {
           const qtyInp = el('input', { type: 'number', min: '1', max: '99', value: '1', style: 'width:38px;height:28px;text-align:center;border:1px solid #0D9488;border-radius:6px;font-size:13px;font-weight:800;' });
           const buyBtn = el('button', { className: 'btn btn-teal btn-sm', style: 'margin-top:6px;width:100%;', onclick: function () { callLiffPostApi({ action: 'buy_item', shelfId: s.shelfId, qty: Math.min(99, Math.max(1, parseInt(qtyInp.value, 10) || 1)) }, buyBtn); } }, '🪙 ' + s.price + ' 金');
@@ -741,12 +741,12 @@
     function openBatchPotionModal(mode, preTargetUid) {
       const mem = APP_STATE.data.member, bag = (mem.inventory && mem.inventory.bag) || new Array();
       const stock = bag.reduce(
-        // 【模組代碼】H-06B-02｜累計背包內符合指定類型之藥水總瓶數｜無
+        // 【模組代碼】H-012-c｜累計背包內符合指定類型之藥水總瓶數｜無
         function (s, it) { if (it.type !== 'consumable') return s; if (mode === 'feed' && it.heal > 0) return s + (it.qty || 1); if (mode === 'mp' && it.mp > 0) return s + (it.qty || 1); if (mode === 'stamina' && it.stamina > 0) return s + (it.qty || 1); return s; }, 0
       );
       if (stock <= 0) return showToast('🎒 背包裡沒有對應的藥水庫存喔！');
       const allies = (APP_STATE.data.members || new Array()).filter(
-        // 【模組代碼】H-06B-03｜篩選除本人外之隊友名單｜無
+        // 【模組代碼】H-012-d｜篩選除本人外之隊友名單｜無
         function (m) { return m.userId !== APP_STATE.userId; }
       );
       const targetSel = mode === 'feed' ? el('select', { className: 'form-select' }, allies.map(function (a) { return el('option', { value: a.userId, selected: a.userId === preTargetUid }, a.name + '（HP ' + a.hp + '）'); })) : null;
@@ -755,7 +755,7 @@
       openCenterModal(new Array(el('div', { style: 'font-size:17px;font-weight:800;color:#0F766E;margin-bottom:8px;' }, '🧪 批量使用藥水（庫存 ' + stock + ' 瓶）'), targetSel, el('div', { style: 'display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;' }, new Array(el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.max(1, (parseInt(qtyInp.value, 10) || 1) - 1); } }, '－'), qtyInp, el('button', { type: 'button', className: 'btn btn-sm btn-slate', onclick: function () { qtyInp.value = Math.min(stock, (parseInt(qtyInp.value, 10) || 1) + 1); } }, '＋'), el('button', { type: 'button', className: 'btn btn-sm btn-amber', onclick: function () { qtyInp.value = maxNeed; } }, 'MAX 智慧補滿'))), el('button', { className: 'btn btn-green', onclick: function () { const q = Math.max(1, parseInt(qtyInp.value, 10) || 1); const tUid = targetSel ? targetSel.value : ''; closeCenterModal(); if (mode === 'feed') callLiffPostApi({ action: 'feed_potion_batch', targetUid: tUid, qty: q }); else callLiffPostApi({ action: 'use_item_batch', itemType: mode, qty: q }); } }, '✅ 確認使用'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消')));
     }
 
-    // 【模組代碼】H-07｜戰報分頁(頂部固定最近10筆＋1秒半拍戰鬥動畫＋戰後精力區間提示)｜無
+    // 【模組代碼】H-013-a｜戰報分頁(頂部固定最近10筆＋1秒半拍戰鬥動畫＋戰後精力區間提示)｜無
     function renderBattleTab() {
       clearTimeout(APP_STATE.autoTimer);
       const mem = APP_STATE.data.member, isAnimOn = (APP_STATE.prefs.combatMode !== 'off');
@@ -789,7 +789,7 @@ if (hist.length === 0) { setMount('appContainer', el('div', { className: 'card',
 const slotBtns = new Array();
 for (let row = 0; row < 5; row++) {
 new Array(row, row + 5).forEach(
-// 【模組代碼】H-07-01｜渲染單一戰報快捷格位按鈕｜無
+// 【模組代碼】H-013-b｜渲染單一戰報快捷格位按鈕｜無
 function (idx) {
 const item = atIdx(hist, idx), numTag = (idx + 1 < 10 ? '0' : '') + (idx + 1);
 if (!item) { slotBtns.push(el('div', { className: 'rep-mini-btn', style: 'opacity:0.4;cursor:default;' }, '[' + numTag + '] 尚無紀錄')); return; }
@@ -810,7 +810,7 @@ cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-wei
 )))
 )));
 }
-    // 【模組代碼】H-08｜成員互助救援分頁(雙欄並排與補師藍色治療鈕)與真實大頭貼建構｜成員主檔表
+    // 【模組代碼】H-014-a｜成員互助救援分頁(雙欄並排與補師藍色治療鈕)與真實大頭貼建構｜成員主檔表
     function buildMemberAvatarNode(m, isSelf, sizePx) {
       const picUrl = (isSelf && APP_STATE.userPic) ? APP_STATE.userPic : (m.pictureUrl || '');
       const fallback = el('div', { style: 'width:' + sizePx + 'px;height:' + sizePx + 'px;border-radius:50%;background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(sizePx * 0.48) + 'px;flex-shrink:0;' }, '👤');
@@ -824,7 +824,7 @@ cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-wei
       const isHealer = ((me.status && me.status.job) || '').indexOf('補師') !== -1;
       const ordered = new Array(allM.find(function (m) { return m.userId === APP_STATE.userId; })).concat(allM.filter(function (m) { return m.userId !== APP_STATE.userId; })).filter(Boolean);
       setMount('appContainer', ordered.map(
-        // 【模組代碼】H-08-01｜渲染單一夥伴血條與雙欄互助救援按鈕｜無
+        // 【模組代碼】H-014-b｜渲染單一夥伴血條與雙欄互助救援按鈕｜無
         function (m) {
           const isSelf = (m.userId === APP_STATE.userId), curHp = Math.floor(m.hp || 0), maxHp = Math.floor(m.maxHp || 100);
           const pct = Math.min(100, Math.max(0, Math.round((curHp / Math.max(1, maxHp)) * 100)));
@@ -842,16 +842,16 @@ cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-wei
       ));
     }
 
-   // 【模組代碼】H-09｜點讚互動分頁(成員橫向戰報/升級卡池/轉職/奧義)｜家庭總控表
+   // 【模組代碼】H-015-a｜點讚互動分頁(成員橫向戰報/升級卡池/轉職/奧義)｜家庭總控表
     function renderLikesTab() {
       const allM = APP_STATE.data.members || new Array(), feeds = APP_STATE.data.feedCards || new Array();
       const ordered = new Array(allM.find(function (m) { return m.userId === APP_STATE.userId; })).concat(allM.filter(function (m) { return m.userId !== APP_STATE.userId; })).filter(Boolean);
       setMount('appContainer', ordered.map(
-        // 【模組代碼】H-09-01｜渲染單一夥伴橫向點讚卡片列｜無
+        // 【模組代碼】H-015-b｜渲染單一夥伴橫向點讚卡片列｜無
         function (m) {
           const isSelf = (m.userId === APP_STATE.userId), myCards = feeds.filter(function (fc) { return fc.userId === m.userId; });
           const cardsDom = myCards.length === 0 ? new Array(el('div', { style: 'font-size:12px;color:#64748B;padding:8px 0;' }, '近期尚無戰鬥卡或升級卡喔！')) : myCards.map(
-            // 【模組代碼】H-09-02｜渲染單張戰鬥卡、升級卡、轉職卡或奧義卡與點讚按鈕｜無
+            // 【模組代碼】H-015-c｜渲染單張戰鬥卡、升級卡、轉職卡或奧義卡與點讚按鈕｜無
             function (fc) {
               const likesArr = Array.isArray(fc.likes) ? fc.likes : new Array(), likedNames = likesArr.map(function (lk) { return lk.name + ' 已點讚'; }).join('、');
               const alreadyLiked = likesArr.some(function (lk) { return lk.userId === APP_STATE.userId; });
@@ -880,7 +880,7 @@ cur.isPureRecordOnly ? el('div', { style: 'color:#B45309;font-size:13px;font-wei
       ));
     }
 
-    // 【模組代碼】H-10｜注入能量分頁(智慧分段精力精算再次確認閘門＋五段精力常駐提示＋淡色分類卡片)｜家事百科表
+    // 【模組代碼】H-016-a｜注入能量分頁(智慧分段精力精算再次確認閘門＋五段精力常駐提示＋淡色分類卡片)｜家事百科表
     function getStamTierClient(stVal) {
       if (stVal >= 70) return { pct: 100, label: '✨ 神采奕奕', color: '#059669', extra: '' };
       if (stVal >= 50) return { pct: 70, label: '🙂 專注穩定', color: '#0284C7', extra: '' };
@@ -924,7 +924,7 @@ const catPalettes = new Array({ bg: '#F0FDFA', bd: '#99F6E4' }, { bg: '#EFF6FF',
 const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), usedAny = (st.anytime_date === todayStr) ? (st.anytime_count || 0) : 0, cdMap = st.anytime_cooldowns || {}, nowMs = Date.now(), cats = {};
 chores.forEach(function (c) { if (c.status !== '今日免做') (cats[c.cat] = cats[c.cat] || new Array()).push(c); });
 const scrollNodes = Object.keys(cats).map(
-// 【模組代碼】H-10-01｜渲染單一家事分類淡色卡片與勾選列｜無
+// 【模組代碼】H-016-b｜渲染單一家事分類淡色卡片與勾選列｜無
 function (cat, idx) {
 const pal = atIdx(catPalettes, idx % catPalettes.length);
 const rows = cats[cat].map(function (c) {
@@ -939,7 +939,7 @@ return el('div', { className: 'card', style: 'padding:10px;margin-bottom:8px;bac
 setMount('appContainer', el('div', { className: 'energy-shell' }, new Array(topFixed, el('div', { className: 'energy-scroll' }, scrollNodes))));
 const newScrollEl = document.querySelector('.energy-scroll'); if (newScrollEl && savedScrollTop > 0) newScrollEl.scrollTop = savedScrollTop;
 }
-    // 【模組代碼】H-11｜鐵匠鋪鍛造分頁(差異化裝備圖示、動態四料配方與底部雙欄打造/返回按鈕)｜全服物品圖鑑表、分頁13
+    // 【模組代碼】H-017-a｜鐵匠鋪鍛造分頁(差異化裝備圖示、動態四料配方與底部雙欄打造/返回按鈕)｜全服物品圖鑑表、分頁13
     function getEquipVisualIcon(item) {
       const n = String((item && item.name) || '');
       if (n.indexOf('短劍') !== -1 || n.indexOf('聖劍') !== -1) return '🗡️';
@@ -979,7 +979,7 @@ const newScrollEl = document.querySelector('.energy-scroll'); if (newScrollEl &&
         el('button', { type: 'button', className: 'btn btn-sm ' + (isHome ? 'btn-teal' : 'btn-slate'), style: 'width:100%;padding:9px;font-size:14px;', onclick: function () { APP_STATE.forgeSubTab = 'home'; APP_STATE.craftTargetItem = null; renderForgeTab(); } }, '🏛️ 家園建築')
       )));
       if (isHome) {
-        // 【模組代碼】H-11C｜家園建築/倉庫介面（三棟升級、倉庫只存不取、倉庫與背包擴容）｜分頁13/14
+        // 【模組代碼】H-019-a｜家園建築/倉庫介面（三棟升級、倉庫只存不取、倉庫與背包擴容）｜分頁13/14
         const bs = (APP_STATE.data.family && APP_STATE.data.family.battle_state) || {};
         const buildings = bs.buildings || { cannon_lv: 0, spring_lv: 0, tree_lv: 0 };
         const hb = APP_STATE.data.homeBuildings || { maxLv: 10, artisanDiscount: 0.12, steps: new Array() };
@@ -1035,7 +1035,7 @@ const newScrollEl = document.querySelector('.energy-scroll'); if (newScrollEl &&
         return;
       }
       if (isEnhance) {
-        // 【模組代碼】H-11B｜全職業裝備強化介面（穿戴＋背包全品類、保護勾選、祝福卷軸製作）｜分頁13
+        // 【模組代碼】H-018-a｜全職業裝備強化介面（穿戴＋背包全品類、保護勾選、祝福卷軸製作）｜分頁13
         if (!isGod && (lv < 10 || job === '見習守護者')) { setMount('appContainer', new Array(topSwitch, el('div', { className: 'card', style: 'text-align:center;padding:34px 14px;font-size:16px;font-weight:800;color:#DC2626;' }, '🔒 裝備強化需 Lv.10 並完成轉職後解鎖！'))); return; }
         const steps = (APP_STATE.data.enhanceSteps && APP_STATE.data.enhanceSteps.length) ? APP_STATE.data.enhanceSteps : new Array({ from: 0, rate: 1, gold: 30, mat: 1, herb: 0, cost: 10 }, { from: 1, rate: 1, gold: 50, mat: 2, herb: 0, cost: 10 }, { from: 2, rate: 1, gold: 80, mat: 2, herb: 1, cost: 10 }, { from: 3, rate: 1, gold: 120, mat: 3, herb: 1, cost: 10 }, { from: 4, rate: 0.33, gold: 180, mat: 2, herb: 1, cost: 20 }, { from: 5, rate: 0.23, gold: 260, mat: 2, herb: 2, cost: 20 }, { from: 6, rate: 0.16, gold: 380, mat: 3, herb: 2, cost: 20, drop: true }, { from: 7, rate: 0.088, gold: 520, mat: 2, dust: 1, herb: 1, cost: 30, drop: true }, { from: 8, rate: 0.0484, gold: 700, mat: 2, dust: 2, herb: 1, cost: 30, drop: true }, { from: 9, rate: 0.0266, gold: 950, mat: 3, dust: 2, herb: 2, cost: 30, drop: true }, { from: 10, rate: 0.0146, gold: 1250, mat: 2, dust: 1, herb: 1, cost: 30, drop: true, prot: true }, { from: 11, rate: 0.008, gold: 1600, mat: 2, dust: 2, herb: 2, cost: 30, drop: true, prot: true });
         const bag = (mem.inventory && mem.inventory.bag) || new Array();
@@ -1130,7 +1130,7 @@ return el('div', { className: 'card', style: 'padding:10px;' }, new Array(el('di
 };
 setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器', 'weapon', APP_STATE.craftWeaponJob), renderTierSection('🛡️ 防具', 'armor', APP_STATE.craftArmorJob)));
 }
-    // 【模組代碼】H-12｜暖心補登、見證蓋章、新增家事、近期紀錄撤銷彈窗與管理者/沙盒設定分頁｜全表
+    // 【模組代碼】H-020-a｜暖心補登、見證蓋章、新增家事、近期紀錄撤銷彈窗與管理者/沙盒設定分頁｜全表
     function renderBackdateTab() {
       const sel = el('select', { className: 'form-select' }, (APP_STATE.data.chores || new Array()).map(function (c) { return el('option', { value: c.name }, c.name + '（+' + c.mins + ' 分鐘）'); }));
       const nowIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16), dtInp = el('input', { type: 'datetime-local', className: 'form-input', value: nowIso, max: nowIso });
@@ -1140,7 +1140,7 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
       const audits = APP_STATE.data.audits || new Array(), canWitness = (new Array('設計者', '管理者', '有權限').indexOf(APP_STATE.data.member.role || '') !== -1);
       if (audits.length === 0) { setMount('appContainer', el('div', { className: 'card', style: 'text-align:center;padding:28px;' }, '🎉 目前沒有等待見證的補登申請喔！')); return; }
       setMount('appContainer', audits.map(
-        // 【模組代碼】H-12-01｜渲染單筆待見證補登申請卡片與蓋章按鈕｜補登審核池
+        // 【模組代碼】H-020-b｜渲染單筆待見證補登申請卡片與蓋章按鈕｜補登審核池
         function (a) {
           return el('div', { className: 'card' }, new Array(el('div', { className: 'card-title' }, new Array(el('span', null, '👤 ' + a.applicant), el('span', null, '+' + a.mins + ' 分'))), el('div', null, '🧺 ' + a.choreName + '（' + a.actDate + '）'), canWitness ? el('button', { className: 'btn btn-green', onclick: function () { callLiffPostApi({ action: 'approve_backdate', reqId: a.reqId }, this); } }, '💗 感謝守護・一鍵蓋章') : el('div', { style: 'font-size:12px;color:#64748B;margin-top:6px;' }, '🔒 需具見證權限的夥伴蓋章')));
         }
@@ -1158,7 +1158,7 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
       const json = await res.json();
       if (!json.ok) { closeCenterModal(); return showToast('⚠️ 讀取紀錄失敗'); }
       const listNodes = (json.records || new Array()).map(
-        // 【模組代碼】H-12-02｜渲染單筆近期家事紀錄與24小時內誤點撤銷按鈕｜家事紀錄表
+        // 【模組代碼】H-020-c｜渲染單筆近期家事紀錄與24小時內誤點撤銷按鈕｜家事紀錄表
         function (r) {
           const rightNode = r.canRevoke ? el('button', { className: 'btn btn-sm btn-red', onclick: function () {
             openCenterModal(new Array(el('div', { style: 'font-size:17px;font-weight:800;color:#DC2626;margin-bottom:8px;' }, '⚠️ 誤點撤銷・再次確認'), el('div', { style: 'font-size:14px;margin-bottom:14px;' }, '確定要撤銷【' + r.choreName + '】嗎？系統將全額收回經驗值、金幣與掉落戰利品並消耗 1 次本週撤銷額度。'), el('button', { className: 'btn btn-red', onclick: function () { closeCenterModal(); callLiffPostApi({ action: 'revoke_record', rowIdx: r.rowIdx }); } }, '↩️ 再次確認・立即撤銷'), el('button', { className: 'btn btn-slate', onclick: closeCenterModal }, '✖ 取消返回')));
@@ -1185,7 +1185,7 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
         } }, '🔄 重置家園成初始狀態')
       )) : null;
       
-      // 【模組代碼】H-12-04｜怪獸投票入口卡（進行中投票全員可見）｜家庭總控表
+      // 【模組代碼】H-020-e｜怪獸投票入口卡（進行中投票全員可見）｜家庭總控表
       const mvState = (APP_STATE.data.family.battle_state && APP_STATE.data.family.battle_state.monster_vote) || null;
       const activeVote = (mvState && mvState.vote && mvState.vote.status === 'active') ? mvState.vote : null;
       const voteCard = activeVote ? el('div', { className: 'card', style: 'border-color:#B45309;background:#FFFBEB;' }, new Array(
@@ -1198,7 +1198,7 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
       )) : null;
       if (!isManager) { setMount('appContainer', new Array(personalCard, voteCard, sandboxCard).filter(Boolean)); return; }
       const fam = APP_STATE.data.family, isFamVac = Boolean(fam.battle_state && fam.battle_state.family_vacation), curTax = Math.round(((fam.settings && fam.settings.treasury_tax_rate) || 0.10) * 100);
-      // 【模組代碼】H-12-03｜自訂推播設定卡（管理員限定，最多 9 組）｜家庭總控表
+      // 【模組代碼】H-020-d｜自訂推播設定卡（管理員限定，最多 9 組）｜家庭總控表
       const pushList = (fam.settings && Array.isArray(fam.settings.custom_pushes)) ? fam.settings.custom_pushes : new Array();
       const weekNames = new Array('週日', '週一', '週二', '週三', '週四', '週五', '週六');
       const makePushRow = function (p) {
@@ -1246,7 +1246,7 @@ setMount('appContainer', new Array(topSwitch, renderTierSection('⚔️ 武器',
           callLiffPostApi({ action: 'admin_save_custom_pushes', pushes: pushes }, this);
         } }, '儲存自訂推播')
       ));
-      // 【模組代碼】H-12-05｜修改家園名稱卡（管理員限定，送出前再次確認）｜家庭總控表
+      // 【模組代碼】H-020-f｜修改家園名稱卡（管理員限定，送出前再次確認）｜家庭總控表
       const renameInp = el('input', { type: 'text', maxlength: '12', placeholder: '新的家園名稱（1～12 字）', value: fam.familyName || '', className: 'form-input' });
       const renameCard = el('div', { className: 'card' }, new Array(
         el('div', { className: 'card-title' }, '🏡 修改家園名稱'),
@@ -1282,7 +1282,7 @@ openCenterModal(new Array(el('div', { style: 'font-size:16px;font-weight:800;col
 sandboxCard
 ).filter(Boolean));
 }
-// 【模組代碼】H-13｜全域視窗切回前景/即時互動頁滑動點擊同步監聽與LIFF初始化入口｜全表
+// 【模組代碼】H-021-a｜全域視窗切回前景/即時互動頁滑動點擊同步監聽與LIFF初始化入口｜全表
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') triggerSmartSync(); });
 window.addEventListener('focus', triggerSmartSync);
 document.addEventListener('touchmove', function () {
